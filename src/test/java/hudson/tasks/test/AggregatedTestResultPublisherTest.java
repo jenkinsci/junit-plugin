@@ -91,11 +91,7 @@ class AggregatedTestResultPublisherTest {
 
         buildAndSetupPageObjects();
 
-        projectPage
-                .getLatestTestReportLink()
-                .assertHasLatestTestResultText()
-                .assertHasTests()
-                .follow();
+        projectPage.assertLatestTestReportHasTests();
         projectPage
                 .getLatestAggregatedTestReportLink()
                 .assertHasLatestAggregatedTestResultText()
@@ -118,11 +114,7 @@ class AggregatedTestResultPublisherTest {
 
         buildAndSetupPageObjects();
 
-        projectPage
-                .getLatestTestReportLink()
-                .assertHasLatestTestResultText()
-                .assertHasTests()
-                .follow();
+        projectPage.assertLatestTestReportHasTests();
         projectPage
                 .getLatestAggregatedTestReportLink()
                 .assertHasLatestAggregatedTestResultText()
