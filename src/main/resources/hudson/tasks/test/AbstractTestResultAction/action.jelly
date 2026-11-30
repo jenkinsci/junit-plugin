@@ -29,6 +29,6 @@ THE SOFTWARE.
 
     <j:if test="${!newBuildPage}">
         <j:set var="url" value="${h.getNearestAncestorUrl(request2, it)}" />
-        <l:task icon="${action.iconFileName}" title="${action.displayName}" href="${url}/${action.urlName}" />
+        <l:task icon="${action.iconFileName != null ? action.iconFileName : action.tabIconFileName}" title="${action.displayName}" href="${url}/${action.urlName}" />
     </j:if>
 </j:jelly>
