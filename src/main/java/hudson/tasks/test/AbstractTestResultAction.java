@@ -182,8 +182,23 @@ public abstract class AbstractTestResultAction<T extends AbstractTestResultActio
         return "testReport";
     }
 
+    /**
+     * Returns no icon, so that this action is not shown as a tab of the new build page by itself: the tab is a
+     * {@link TestResultTab} instead. Unlike this action, which is added to the run, that tab is transient and
+     * therefore shown in the order of its {@link hudson.Extension#ordinal()} among the other transient tabs.
+     * Subclasses that return an icon here are still shown as a tab by themselves, after all transient tabs.
+     */
     @Override
     public String getIconFileName() {
+        return null;
+    }
+
+    /**
+     * Returns the icon of the {@link TestResultTab} of this action and of the link in the sidepanel of the classic
+     * build page.
+     */
+    @Restricted(NoExternalUse.class)
+    public String getTabIconFileName() {
         return "symbol-checkbox-outline plugin-ionicons-api";
     }
 

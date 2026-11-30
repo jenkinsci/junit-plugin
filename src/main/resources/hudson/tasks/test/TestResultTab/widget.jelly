@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The widget of the test results is the widget of the action, see AbstractTestResultAction/widget.jelly -->
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+    <st:include page="widget.jelly" from="${it.action}" it="${it.action}" optional="true" />
+</j:jelly>
