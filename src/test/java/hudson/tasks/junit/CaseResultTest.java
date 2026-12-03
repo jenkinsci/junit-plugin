@@ -138,6 +138,18 @@ class CaseResultTest {
                 cr,
                 "https://google.com\"onclick=alert(1)\"",
                 "<a href=\"https://google.com\">https://google.com</a>\"onclick=alert(1)\"");
+        assertOutput(
+                cr,
+                "see http://nowhere.net/docs.",
+                "see <a href=\"http://nowhere.net/docs\">http://nowhere.net/docs</a>.");
+        assertOutput(
+                cr,
+                "assert 'http://nowhere.net/api' == None",
+                "assert '<a href=\"http://nowhere.net/api\">http://nowhere.net/api</a>' == None");
+        assertOutput(
+                cr,
+                "http://nowhere.net/a, http://nowhere.net/b: refused",
+                "<a href=\"http://nowhere.net/a\">http://nowhere.net/a</a>, <a href=\"http://nowhere.net/b\">http://nowhere.net/b</a>: refused");
     }
 
     /**
