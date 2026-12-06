@@ -385,11 +385,11 @@ class TestResultPublishingTest {
 
         // Verify inter-build diffs in html table
         String xpathToFailDiff =
-                "//table[@id='testresult']//tr[td//span[text()=\"" + packageName + "\"]]/td[2]/span[last()]";
-        String xpathToSkipDiff =
                 "//table[@id='testresult']//tr[td//span[text()=\"" + packageName + "\"]]/td[3]/span[last()]";
-        String xpathToTotalDiff =
+        String xpathToSkipDiff =
                 "//table[@id='testresult']//tr[td//span[text()=\"" + packageName + "\"]]/td[5]/span[last()]";
+        String xpathToTotalDiff =
+                "//table[@id='testresult']//tr[td//span[text()=\"" + packageName + "\"]]/td[9]/span[last()]";
 
         Object totalDiffObj = testResultPage.getFirstByXPath(xpathToTotalDiff);
         assertPaneDiffText("total diff", expectedTotalDiff, totalDiffObj);
