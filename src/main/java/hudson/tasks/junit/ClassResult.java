@@ -86,16 +86,35 @@ public final class ClassResult extends TabulatedResult implements Comparable<Cla
 
     @Override
     public hudson.tasks.test.TestResult findCorrespondingResult(String id) {
+        if (id == null) {
+            return null;
+        }
+        CaseResult direct = getCaseResult(id);
+        if (direct != null) {
+            return direct;
+        }
+
         String myID = safe(getName());
-        String caseName = id;
-        int base = id.indexOf(myID);
-        if (base > 0) {
-            int caseNameStart = base + myID.length() + 1;
-            if (id.length() > caseNameStart) {
-                caseName = id.substring(caseNameStart);
+        if (!myID.isEmpty()) {
+            int base = id.indexOf(myID);
+            while (base >= 0) {
+                int after = base + myID.length();
+                boolean startOk = base == 0 || isIdSeparator(id.charAt(base - 1));
+                boolean endOk = after + 1 < id.length() && isIdSeparator(id.charAt(after));
+                if (startOk && endOk) {
+                    CaseResult match = getCaseResult(id.substring(after + 1));
+                    if (match != null) {
+                        return match;
+                    }
+                }
+                base = id.indexOf(myID, base + 1);
             }
         }
-        return getCaseResult(caseName);
+        return null;
+    }
+
+    private static boolean isIdSeparator(char c) {
+        return c == '/' || c == '.';
     }
 
     @Override

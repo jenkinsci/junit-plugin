@@ -89,25 +89,44 @@ public final class PackageResult extends MetaTabulatedResult implements Comparab
 
     @Override
     public TestResult findCorrespondingResult(String id) {
-        String myID = safe(getName());
+        if (id == null) {
+            return null;
+        }
+        TestResult direct = findChildResult(id);
+        if (direct != null) {
+            return direct;
+        }
 
-        int base = id.indexOf(myID);
-        String className = id; // fall back value
-        if (base > 0) {
-            int classNameStart = base + myID.length() + 1;
-            if (classNameStart < id.length()) {
-                className = id.substring(classNameStart);
+        String myID = safe(getName());
+        if (!myID.isEmpty()) {
+            int base = id.indexOf(myID);
+            while (base >= 0) {
+                int after = base + myID.length();
+                boolean startOk = base == 0 || isIdSeparator(id.charAt(base - 1));
+                boolean endOk = after + 1 < id.length() && isIdSeparator(id.charAt(after));
+                if (startOk && endOk) {
+                    TestResult match = findChildResult(id.substring(after + 1));
+                    if (match != null) {
+                        return match;
+                    }
+                }
+                base = id.indexOf(myID, base + 1);
             }
         }
 
+        return null;
+    }
+
+    private TestResult findChildResult(String path) {
+        String className = path;
         String subId = null;
-        int classNameEnd = className.indexOf('/');
+        int classNameEnd = path.indexOf('/');
         if (classNameEnd > 0) {
-            subId = className.substring(classNameEnd + 1);
-            if (subId.length() == 0) {
+            subId = path.substring(classNameEnd + 1);
+            if (subId.isEmpty()) {
                 subId = null;
             }
-            className = className.substring(0, classNameEnd);
+            className = path.substring(0, classNameEnd);
         }
 
         ClassResult child = getClassResult(className);
@@ -116,6 +135,10 @@ public final class PackageResult extends MetaTabulatedResult implements Comparab
         }
 
         return child;
+    }
+
+    private static boolean isIdSeparator(char c) {
+        return c == '/' || c == '.';
     }
 
     @Override
