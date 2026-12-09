@@ -10,6 +10,7 @@ public class ProjectPage extends AbstractPage {
         super(projectPage);
     }
 
+    // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
     /**
      * Whether the page is rendered with the new job page UI (no side panel), on which the
      * "Latest Test Result" summary from {@code TestResultProjectAction/jobMain.jelly} is intentionally hidden.
@@ -29,6 +30,7 @@ public class ProjectPage extends AbstractPage {
             return new TestResultsPage(htmlPage.getWebClient()
                     .getPage(htmlPage.getFullyQualifiedUrl(getHrefFromTestUrl(TEST_REPORT_URL))));
         }
+        // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
         return getLatestTestReportLink()
                 .assertHasLatestTestResultText()
                 .assertHasTests()

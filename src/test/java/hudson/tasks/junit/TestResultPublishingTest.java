@@ -142,6 +142,7 @@ class TestResultPublishingTest {
         //      on the old job page we should have a link that reads "Latest Test Result"
         //      that link should go to http://localhost:8080/job/breakable/lastBuild/testReport/
         //      (the new job page intentionally hides this summary)
+        // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
         if (!new ProjectPage(projectPage).isNewJobPage()) {
             rule.assertXPath(projectPage, "//a[@href='lastCompletedBuild/testReport/']");
             rule.assertXPathValue(projectPage, "//a[@href='lastCompletedBuild/testReport/']", "Latest Test Result");
