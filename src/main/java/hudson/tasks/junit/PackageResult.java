@@ -87,34 +87,20 @@ public final class PackageResult extends MetaTabulatedResult implements Comparab
         return safeName = uniquifyName(siblings, safe(getName()));
     }
 
+    /**
+     * @param id the path of a test below this package, as {@link TestResult#findCorrespondingResult} passes it:
+     *     {@code ClassName} or {@code ClassName/caseName}
+     */
     @Override
     public TestResult findCorrespondingResult(String id) {
-        String myID = safe(getName());
-
-        int base = id.indexOf(myID);
-        String className = id; // fall back value
-        if (base > 0) {
-            int classNameStart = base + myID.length() + 1;
-            if (classNameStart < id.length()) {
-                className = id.substring(classNameStart);
-            }
-        }
-
-        String subId = null;
-        int classNameEnd = className.indexOf('/');
-        if (classNameEnd > 0) {
-            subId = className.substring(classNameEnd + 1);
-            if (subId.length() == 0) {
-                subId = null;
-            }
-            className = className.substring(0, classNameEnd);
-        }
+        int sep = id.indexOf('/');
+        String className = sep < 0 ? id : id.substring(0, sep);
+        String subId = sep < 0 ? "" : id.substring(sep + 1);
 
         ClassResult child = getClassResult(className);
-        if (child != null && subId != null) {
+        if (child != null && !subId.isEmpty()) {
             return child.findCorrespondingResult(subId);
         }
-
         return child;
     }
 

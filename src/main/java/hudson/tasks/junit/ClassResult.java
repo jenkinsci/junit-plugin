@@ -84,18 +84,12 @@ public final class ClassResult extends TabulatedResult implements Comparable<Cla
         return null;
     }
 
+    /**
+     * @param id the safe name of a test case in this class, as {@link PackageResult#findCorrespondingResult} passes it
+     */
     @Override
     public hudson.tasks.test.TestResult findCorrespondingResult(String id) {
-        String myID = safe(getName());
-        String caseName = id;
-        int base = id.indexOf(myID);
-        if (base > 0) {
-            int caseNameStart = base + myID.length() + 1;
-            if (id.length() > caseNameStart) {
-                caseName = id.substring(caseNameStart);
-            }
-        }
-        return getCaseResult(caseName);
+        return getCaseResult(id);
     }
 
     @Override
