@@ -57,8 +57,9 @@ public abstract class TestResult extends TestObject {
             .onElements("a")
             .toFactory();
 
+    // a full stop, comma, colon or closing quote right after a URL belongs to the message, not to the link
     private static final Pattern LINK_REGEX_PATTERN =
-            Pattern.compile("\\b(https?://[^\\s)<>\"]+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("\\b(https?://[^\\s)<>\"]*[^\\s)<>\".,:'])", Pattern.CASE_INSENSITIVE);
 
     /**
      * If the concept of a parent action is important to a subclass, then it should
