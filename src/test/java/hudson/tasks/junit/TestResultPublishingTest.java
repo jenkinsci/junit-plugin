@@ -43,6 +43,7 @@ import hudson.model.Result;
 import hudson.model.Run;
 import hudson.slaves.DumbSlave;
 import hudson.tasks.Builder;
+import hudson.tasks.test.helper.ProjectPage;
 import hudson.tasks.test.helper.WebClientFactory;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
@@ -138,13 +139,18 @@ class TestResultPublishingTest {
 
         // On the project page:
         HtmlPage projectPage = wc.getPage(proj);
-        //      we should have a link that reads "Latest Test Result"
+        //      on the old job page we should have a link that reads "Latest Test Result"
         //      that link should go to http://localhost:8080/job/breakable/lastBuild/testReport/
-        rule.assertXPath(projectPage, "//a[@href='lastCompletedBuild/testReport/']");
-        rule.assertXPathValue(projectPage, "//a[@href='lastCompletedBuild/testReport/']", "Latest Test Result");
-        rule.assertXPathValueContains(projectPage, "//a[@href='lastCompletedBuild/testReport/']", "Latest Test Result");
-        //      after "Latest Test Result" it should say "no failures"
-        rule.assertXPathResultsContainText(projectPage, "//td", "(no failures)");
+        //      (the new job page intentionally hides this summary)
+        // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
+        if (!new ProjectPage(projectPage).isNewJobPage()) {
+            rule.assertXPath(projectPage, "//a[@href='lastCompletedBuild/testReport/']");
+            rule.assertXPathValue(projectPage, "//a[@href='lastCompletedBuild/testReport/']", "Latest Test Result");
+            rule.assertXPathValueContains(
+                    projectPage, "//a[@href='lastCompletedBuild/testReport/']", "Latest Test Result");
+            //      after "Latest Test Result" it should say "no failures"
+            rule.assertXPathResultsContainText(projectPage, "//td", "(no failures)");
+        }
         //      there should be a test result trend graph
         HtmlElement trendGraphCaption = (HtmlElement)
                 projectPage.getByXPath("//div[@class='test-trend-caption']").get(0);
