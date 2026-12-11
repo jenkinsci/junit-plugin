@@ -54,10 +54,14 @@ THE SOFTWARE.
       <thead>
         <tr>
           <th>${it.childTitle}</th>
-          <th style="width: 8em;">${%Fail}</th>
-          <th style="width: 8em;">${%Skip}</th>
-          <th style="width: 8em;">${%Pass}</th>
-          <th style="width: 8em;">${%Total}</th>
+          <th style="width: 6em;">${%Fail}</th>
+          <th style="width: 5em;">${%Diff}</th>
+          <th style="width: 6em;">${%Skip}</th>
+          <th style="width: 5em;">${%Diff}</th>
+          <th style="width: 6em;">${%Pass}</th>
+          <th style="width: 5em;">${%Diff}</th>
+          <th style="width: 6em;">${%Total}</th>
+          <th style="width: 5em;">${%Diff}</th>
           <j:forEach var="tableheader" items="${it.testActions}">
             <st:include it="${tableheader}" page="${it.childType}tableheader.jelly" optional="true"/>
           </j:forEach>
@@ -80,29 +84,35 @@ THE SOFTWARE.
                 <st:include it="${badge}" page="badge.jelly" optional="true"/>
               </j:forEach>
             </td>
+            <!-- the diff of a child without a previous result is its whole count; the data attribute
+                 holds the plain number, so that the sortable table sorts the Diff columns numerically -->
+            <j:set var="failDiff" value="${prev == null ? p.failCount : p.failCount - prev.failCount}" />
+            <j:set var="skipDiff" value="${prev == null ? p.skipCount : p.skipCount - prev.skipCount}" />
+            <j:set var="passDiff" value="${prev == null ? p.passCount : p.passCount - prev.passCount}" />
+            <j:set var="totalDiff" value="${prev == null ? p.totalCount : p.totalCount - prev.totalCount}" />
             <td>
               <span class="${p.failCount gt 0 ? '' : 'jenkins-!-text-color-secondary'}">${p.failCount}</span>
-              <span class="jp-pill jenkins-!-margin-left-1">
-                ${h.getDiffString2(p.failCount-prev.failCount)}
-              </span>
+            </td>
+            <td data="${failDiff}">
+              <span class="jp-pill">${h.getDiffString2(failDiff)}</span>
             </td>
             <td>
               <span class="${p.skipCount gt 0 ? '' : 'jenkins-!-text-color-secondary'}">${p.skipCount}</span>
-              <span class="jp-pill jenkins-!-margin-left-1">
-                ${h.getDiffString2(p.skipCount-prev.skipCount)}
-              </span>
+            </td>
+            <td data="${skipDiff}">
+              <span class="jp-pill">${h.getDiffString2(skipDiff)}</span>
             </td>
             <td>
               <span class="${p.passCount gt 0 ? '' : 'jenkins-!-text-color-secondary'}">${p.passCount}</span>
-              <span class="jp-pill jenkins-!-margin-left-1">
-                ${h.getDiffString2(p.passCount-prev.passCount)}
-              </span>
+            </td>
+            <td data="${passDiff}">
+              <span class="jp-pill">${h.getDiffString2(passDiff)}</span>
             </td>
             <td>
               ${p.totalCount}
-              <span class="jp-pill jenkins-!-margin-left-1">
-                ${h.getDiffString2(p.totalCount-prev.totalCount)}
-              </span>
+            </td>
+            <td data="${totalDiff}">
+              <span class="jp-pill">${h.getDiffString2(totalDiff)}</span>
             </td>
             <j:forEach var="tablerow" items="${p.testActions}">
               <st:include it="${tablerow}" page="tablerow.jelly" optional="true"/>

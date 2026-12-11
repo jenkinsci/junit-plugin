@@ -62,17 +62,26 @@ THE SOFTWARE.
             <thead>
               <tr>
                 <th>${%Test}</th>
-                <th style="width: 8em;">${%Fail}</th>
-                <th style="width: 8em;">${%Skip}</th>
-                <th style="width: 8em;">${%Pass}</th>
-                <th style="width: 8em;">${%Total}</th>
+                <th style="width: 6em;">${%Fail}</th>
+                <th style="width: 5em;">${%Diff}</th>
+                <th style="width: 6em;">${%Skip}</th>
+                <th style="width: 5em;">${%Diff}</th>
+                <th style="width: 6em;">${%Pass}</th>
+                <th style="width: 5em;">${%Diff}</th>
+                <th style="width: 6em;">${%Total}</th>
+                <th style="width: 5em;">${%Diff}</th>
               </tr>
             </thead>
             <tbody>
               <j:forEach var="i" items="${it.individuals}">
                 <j:set var="prev" value="${i.previousResult}" />
                 <j:set var="passCount" value="${i.totalCount - i.failCount - i.skipCount}" />
-                <j:set var="prevPassCount" value="${prev.totalCount - prev.failCount - prev.skipCount}" />
+                <!-- the diff of a build without a previous result is its whole count; the data attribute
+                     holds the plain number, so that the sortable table sorts the Diff columns numerically -->
+                <j:set var="failDiff" value="${prev == null ? i.failCount : i.failCount - prev.failCount}" />
+                <j:set var="skipDiff" value="${prev == null ? i.skipCount : i.skipCount - prev.skipCount}" />
+                <j:set var="passDiff" value="${prev == null ? passCount : passCount - (prev.totalCount - prev.failCount - prev.skipCount)}" />
+                <j:set var="totalDiff" value="${prev == null ? i.totalCount : i.totalCount - prev.totalCount}" />
                 <tr>
                   <td>
                     <a href="${rootURL}/${i.run.url}${i.urlName}/" class="jp-table-row">
@@ -82,19 +91,27 @@ THE SOFTWARE.
                   </td>
                   <td>
                     <span class="${i.failCount gt 0 ? '' : 'jenkins-!-text-color-secondary'}">${i.failCount}</span>
-                    <span class="jp-pill jenkins-!-margin-left-1">${h.getDiffString2(i.failCount - prev.failCount)}</span>
+                  </td>
+                  <td data="${failDiff}">
+                    <span class="jp-pill">${h.getDiffString2(failDiff)}</span>
                   </td>
                   <td>
                     <span class="${i.skipCount gt 0 ? '' : 'jenkins-!-text-color-secondary'}">${i.skipCount}</span>
-                    <span class="jp-pill jenkins-!-margin-left-1">${h.getDiffString2(i.skipCount - prev.skipCount)}</span>
+                  </td>
+                  <td data="${skipDiff}">
+                    <span class="jp-pill">${h.getDiffString2(skipDiff)}</span>
                   </td>
                   <td>
                     <span class="${passCount gt 0 ? '' : 'jenkins-!-text-color-secondary'}">${passCount}</span>
-                    <span class="jp-pill jenkins-!-margin-left-1">${h.getDiffString2(passCount - prevPassCount)}</span>
+                  </td>
+                  <td data="${passDiff}">
+                    <span class="jp-pill">${h.getDiffString2(passDiff)}</span>
                   </td>
                   <td>
                     ${i.totalCount}
-                    <span class="jp-pill jenkins-!-margin-left-1">${h.getDiffString2(i.totalCount - prev.totalCount)}</span>
+                  </td>
+                  <td data="${totalDiff}">
+                    <span class="jp-pill">${h.getDiffString2(totalDiff)}</span>
                   </td>
                 </tr>
               </j:forEach>
@@ -105,9 +122,13 @@ THE SOFTWARE.
                     <span class="jenkins-!-text-color-secondary jenkins-!-margin-left-2">${%test result not available}</span>
                   </td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                 </tr>
               </j:forEach>
               <j:forEach var="p" items="${it.noFingerprints}">
@@ -117,9 +138,13 @@ THE SOFTWARE.
                     <span class="jenkins-!-text-color-secondary jenkins-!-margin-left-2">${%last successful job is not fingerprinted}</span>
                   </td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                   <td class="jenkins-!-text-color-secondary">${%N/A}</td>
+                  <td data="0"></td>
                 </tr>
               </j:forEach>
             </tbody>
