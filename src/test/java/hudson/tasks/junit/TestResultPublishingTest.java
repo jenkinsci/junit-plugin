@@ -43,6 +43,7 @@ import hudson.model.Result;
 import hudson.model.Run;
 import hudson.slaves.DumbSlave;
 import hudson.tasks.Builder;
+import hudson.tasks.test.helper.BuildPage;
 import hudson.tasks.test.helper.ProjectPage;
 import hudson.tasks.test.helper.WebClientFactory;
 import java.io.IOException;
@@ -181,8 +182,15 @@ class TestResultPublishingTest {
         // We expect to see one failure, for com.yahoo.breakable.misc.UglyTest.becomeUglier
         // which should link to
         // http://localhost:8080/job/wonky/3/testReport/org.jvnet.hudson.examples.small/MiscTest/testEleanor/
-        rule.assertXPathResultsContainText(buildPage, "//a", "org.jvnet.hudson.examples.small.MiscTest.testEleanor");
-        HtmlAnchor failingTestLink = buildPage.getAnchorByText("org.jvnet.hudson.examples.small.MiscTest.testEleanor");
+        HtmlAnchor failingTestLink;
+        if (new BuildPage(buildPage).isNewBuildPage()) {
+            HtmlPage testReportPage = wc.getPage(proj.getBuildByNumber(3), "testReport");
+            failingTestLink = testReportPage.getAnchorByHref("org.jvnet.hudson.examples.small/MiscTest/testEleanor/");
+        } else {
+            rule.assertXPathResultsContainText(
+                    buildPage, "//a", "org.jvnet.hudson.examples.small.MiscTest.testEleanor");
+            failingTestLink = buildPage.getAnchorByText("org.jvnet.hudson.examples.small.MiscTest.testEleanor");
+        }
         assertNotNull(failingTestLink);
         Page failingTestPage = failingTestLink.click();
         rule.assertGoodStatus(failingTestPage);
