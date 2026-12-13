@@ -251,9 +251,12 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
            @name contains fully qualified name.
         */
         String nameAttr = testCase.attributeValue("name");
-        if (testClassName == null && nameAttr.contains(".")) {
+        if (testClassName == null && nameAttr != null && nameAttr.contains(".")) {
             testClassName = nameAttr.substring(0, nameAttr.lastIndexOf('.'));
             nameAttr = nameAttr.substring(nameAttr.lastIndexOf('.') + 1);
+        }
+        if (testClassName == null) {
+            testClassName = "unnamed";
         }
 
         className = testClassName;
@@ -829,6 +832,9 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
      * @return the simple (not qualified) class name.
      */
     public String getSimpleName() {
+        if (className == null) {
+            return "";
+        }
         int idx = className.lastIndexOf('.');
         return className.substring(idx + 1);
     }
@@ -839,6 +845,9 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
      * @return the package name of a test case.
      */
     public String getPackageName() {
+        if (className == null) {
+            return "(root)";
+        }
         int idx = className.lastIndexOf('.');
         if (idx < 0) {
             return "(root)";

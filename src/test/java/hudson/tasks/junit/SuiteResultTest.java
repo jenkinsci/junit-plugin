@@ -539,4 +539,41 @@ class SuiteResultTest {
         cr = sr.getCase("io.jenkins.example.with.properties.testCaseZ");
         assertEquals(0, cr.getProperties().size());
     }
+
+    @Test
+    void testOmittedSuiteNameAndCaseAttributes() throws Exception {
+        File xml = new File(tmp, "TEST-omitted.xml");
+        FileUtils.writeStringToFile(
+                xml,
+                "<testsuite tests=\"3\">"
+                        + "<testcase/>"
+                        + "<testcase name=\"simpleTest\"/>"
+                        + "<testcase name=\"pkg.QualifiedTest.qualifiedMethod\"/>"
+                        + "</testsuite>",
+                "UTF-8");
+
+        SuiteResult sr = parseOne(xml);
+        TestResult tr = new TestResult();
+        tr.getSuites().add(sr);
+        tr.tally();
+
+        assertEquals("(TEST-omitted.xml)", sr.getName());
+        assertEquals(3, sr.getCases().size());
+
+        CaseResult unnamed = sr.getCases().get(0);
+        assertEquals("(?)", unnamed.getName());
+        assertEquals("unnamed", unnamed.getClassName());
+        assertEquals("(root)", unnamed.getPackageName());
+
+        CaseResult simple = sr.getCases().get(1);
+        assertEquals("simpleTest", simple.getName());
+        assertEquals("unnamed", simple.getClassName());
+        assertEquals("(root)", simple.getPackageName());
+
+        CaseResult qualified = sr.getCases().get(2);
+        assertEquals("qualifiedMethod", qualified.getName());
+        assertEquals("pkg.QualifiedTest", qualified.getClassName());
+        assertEquals("pkg", qualified.getPackageName());
+        assertEquals("QualifiedTest", qualified.getSimpleName());
+    }
 }
