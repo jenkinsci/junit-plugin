@@ -127,6 +127,9 @@ public class TestResultProjectAction implements Action, AsyncTrendChart, AsyncCo
     private LinesChartModel createChartModel(
             ChartModelConfiguration configuration, TestResultTrendChart.PassedColor passedColor) {
         Run<?, ?> lastCompletedBuild = job.getLastCompletedBuild();
+        if (lastCompletedBuild == null) {
+            return new LinesChartModel();
+        }
 
         JunitTestResultStorage storage = JunitTestResultStorage.find();
         if (!(storage instanceof FileJunitTestResultStorage)) {
