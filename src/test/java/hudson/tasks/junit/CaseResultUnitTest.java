@@ -129,6 +129,13 @@ class CaseResultUnitTest {
     }
 
     @Test
+    void packageAndSimpleNameHandleNullClassName() {
+        CaseResult cr = new CaseResult(null, null, "testName", null, null, 0f, null, null, null);
+        assertEquals("(root)", cr.getPackageName());
+        assertEquals("", cr.getSimpleName());
+    }
+
+    @Test
     void regressionAndFixedCountsOnlyLookUpPreviousResultWhenStatusAllows() {
         SuiteResult suite = new SuiteResult("suite", null, null, null);
         CaseResult passed = new CaseResult(suite, "Klass", "passed", null, null, 1f, null, null, null);
