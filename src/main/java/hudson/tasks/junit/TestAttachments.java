@@ -277,8 +277,10 @@ public final class TestAttachments {
                 }
                 dirs.add(report.getParentFile().toPath().toRealPath());
                 // converted just like the results, so that the test names match
-                reports.add(new OpenTestReportConverter.TestRun(OpenTestReportConverter.parse(
-                        report, StdioRetention.NONE, true, keepTestNames, pipelineTestDetails)));
+                reports.add(new OpenTestReportConverter.TestRun(
+                        OpenTestReportConverter.parse(
+                                report, StdioRetention.NONE, true, keepTestNames, pipelineTestDetails),
+                        OpenTestReportConverter.unfinished(report)));
             }
             OpenTestReportConverter.Reruns reruns = OpenTestReportConverter.mergeReruns(reports);
             for (SuiteResult suite : reruns.suites()) {

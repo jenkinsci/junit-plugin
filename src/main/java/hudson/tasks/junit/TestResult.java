@@ -560,7 +560,8 @@ public final class TestResult extends MetaTabulatedResult {
                     sr, "[empty]", "Test report file " + reportFile.getAbsolutePath() + " was length 0"));
             add(sr);
         } else if (OtrReader.detect(reportFile) != null) {
-            openTestReports.add(new OpenTestReportConverter.TestRun(parseSuites(reportFile, pipelineTestDetails)));
+            openTestReports.add(new OpenTestReportConverter.TestRun(
+                    parseSuites(reportFile, pipelineTestDetails), OpenTestReportConverter.unfinished(reportFile)));
         } else {
             parse(reportFile, pipelineTestDetails);
         }
