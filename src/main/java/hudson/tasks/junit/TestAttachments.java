@@ -12,6 +12,7 @@ import hudson.remoting.VirtualChannel;
 import hudson.slaves.WorkspaceList;
 import hudson.tasks.test.PipelineTestDetails;
 import io.jenkins.plugins.junit.opentest.OtrReader;
+import io.jenkins.plugins.junit.opentest.OtrSocketServer;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -280,7 +281,7 @@ public final class TestAttachments {
                 reports.add(new OpenTestReportConverter.TestRun(
                         OpenTestReportConverter.parse(
                                 report, StdioRetention.NONE, true, keepTestNames, pipelineTestDetails),
-                        OpenTestReportConverter.unfinished(report)));
+                        OtrSocketServer.isInterrupted(report)));
             }
             OpenTestReportConverter.Reruns reruns = OpenTestReportConverter.mergeReruns(reports);
             for (SuiteResult suite : reruns.suites()) {
