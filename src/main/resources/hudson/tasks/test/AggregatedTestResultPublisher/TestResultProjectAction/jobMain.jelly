@@ -24,15 +24,21 @@ THE SOFTWARE.
 -->
 
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:t="/lib/hudson" xmlns:test="/lib/hudson/test">
-    <table style="margin-top: 1em; margin-left: 1em;">
-        <j:set var="atr" value="${it.project.lastCompletedBuild.getAction(it.class.classLoader.loadClass('hudson.tasks.test.AggregatedTestResultPublisher$TestResultAction'))}"/>
-        <j:if test="${atr != null}">
-            <t:summary icon="symbol-checkbox-outline plugin-ionicons-api">
-                <a href="lastCompletedBuild/${atr.urlName}/">${%Latest Aggregated Test Result}</a>
-                <st:nbsp/>
-                <test:test-result it="${atr}"/>
-            </t:summary>
-        </j:if>
-    </table>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:t="/lib/hudson" xmlns:test="/lib/hudson/test" xmlns:l="/lib/layout">
+    <!-- With the new job and build pages, the test results card on the build page shows the aggregated test results -->
+    <l:userExperimentalFlag var="newJobPage" flagClassName="jenkins.model.experimentalflags.NewJobPageUserExperimentalFlag" />
+    <l:userExperimentalFlag var="newBuildPage" flagClassName="jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag" />
+
+    <j:if test="${!(newJobPage and newBuildPage)}">
+        <table style="margin-top: 1em; margin-left: 1em;">
+            <j:set var="atr" value="${it.project.lastCompletedBuild.getAction(it.class.classLoader.loadClass('hudson.tasks.test.AggregatedTestResultPublisher$TestResultAction'))}"/>
+            <j:if test="${atr != null}">
+                <t:summary icon="symbol-checkbox-outline plugin-ionicons-api">
+                    <a href="lastCompletedBuild/${atr.urlName}/">${%Latest Aggregated Test Result}</a>
+                    <st:nbsp/>
+                    <test:test-result it="${atr}"/>
+                </t:summary>
+            </j:if>
+        </table>
+    </j:if>
 </j:jelly>

@@ -32,9 +32,11 @@ import hudson.model.Action;
 import hudson.model.Job;
 import hudson.model.Run;
 import hudson.tasks.junit.JUnitResultArchiver;
+import hudson.tasks.junit.TestResultAction;
 import hudson.tasks.junit.TrendTestResultSummary;
 import io.jenkins.plugins.echarts.AsyncConfigurableTrendChart;
 import io.jenkins.plugins.echarts.AsyncTrendChart;
+import io.jenkins.plugins.echarts.BuildTrendChart;
 import io.jenkins.plugins.junit.storage.FileJunitTestResultStorage;
 import io.jenkins.plugins.junit.storage.JunitTestResultStorage;
 import io.jenkins.plugins.junit.storage.TestResultImpl;
@@ -126,15 +128,56 @@ public class TestResultProjectAction implements Action, AsyncTrendChart, AsyncCo
 
     private LinesChartModel createChartModel(
             ChartModelConfiguration configuration, TestResultTrendChart.PassedColor passedColor) {
-        Run<?, ?> lastCompletedBuild = job.getLastCompletedBuild();
-        if (lastCompletedBuild == null) {
+        return createChartModel(job.getLastCompletedBuild(), configuration, passedColor);
+    }
+
+    /**
+     * Creates the trend chart of the test results of the specified action and of the actions of the same type in the
+     * builds before it.
+     *
+     * @param action the test results that end the trend
+     * @param configuration the JSON configuration of the chart, as stored by the configuration dialog of the trend
+     */
+    static LinesChartModel createChartModel(AbstractTestResultAction<?> action, String configuration) {
+        TestResultTrendChart.PassedColor passedColor = JACKSON_FACADE.getBoolean(configuration, "useBlue", false)
+                ? TestResultTrendChart.PassedColor.BLUE
+                : TestResultTrendChart.PassedColor.GREEN;
+        if (usesPluggableStorage(action)) {
+            return createChartModel(action.run, ChartModelConfiguration.fromJson(configuration), passedColor);
+        }
+        return new TestResultTrendChart()
+                .create(createBuildHistory(action), ChartModelConfiguration.fromJson(configuration), passedColor);
+    }
+
+    /**
+     * Returns whether the trend of the test results of the specified action has at least two builds.
+     *
+     * @param action the test results that end the trend
+     */
+    static boolean hasTrend(AbstractTestResultAction<?> action) {
+        return usesPluggableStorage(action) || BuildTrendChart.hasAtLeastTwoResults(createBuildHistory(action));
+    }
+
+    private static boolean usesPluggableStorage(AbstractTestResultAction<?> action) {
+        return action instanceof TestResultAction
+                && !(JunitTestResultStorage.find() instanceof FileJunitTestResultStorage);
+    }
+
+    private static TestResultActionIterable createBuildHistory(AbstractTestResultAction<?> action) {
+        return new TestResultActionIterable(action, action.getClass());
+    }
+
+    private static LinesChartModel createChartModel(
+            @CheckForNull Run<?, ?> build,
+            ChartModelConfiguration configuration,
+            TestResultTrendChart.PassedColor passedColor) {
+        if (build == null) {
             return new LinesChartModel();
         }
 
         JunitTestResultStorage storage = JunitTestResultStorage.find();
         if (!(storage instanceof FileJunitTestResultStorage)) {
-            TestResultImpl pluggableStorage =
-                    storage.load(lastCompletedBuild.getParent().getFullName(), lastCompletedBuild.getNumber());
+            TestResultImpl pluggableStorage = storage.load(build.getParent().getFullName(), build.getNumber());
             List<TrendTestResultSummary> summary = pluggableStorage.getTrendTestResultSummary();
             if (summary.isEmpty()) {
                 return new LinesChartModel();
@@ -142,7 +185,7 @@ public class TestResultProjectAction implements Action, AsyncTrendChart, AsyncCo
             return new TestResultTrendChart().create(summary, passedColor);
         }
 
-        TestResultActionIterable buildHistory = createBuildHistory(lastCompletedBuild);
+        TestResultActionIterable buildHistory = createBuildHistory(build);
         if (buildHistory == null) {
             return new LinesChartModel();
         }
@@ -150,7 +193,7 @@ public class TestResultProjectAction implements Action, AsyncTrendChart, AsyncCo
     }
 
     @CheckForNull
-    private TestResultActionIterable createBuildHistory(final Run<?, ?> lastCompletedBuild) {
+    private static TestResultActionIterable createBuildHistory(final Run<?, ?> lastCompletedBuild) {
         // some plugins that depend on junit seem to attach the action even though there's no run
         // e.g. xUnit and cucumber
         if (lastCompletedBuild == null) {

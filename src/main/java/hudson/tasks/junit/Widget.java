@@ -1,5 +1,6 @@
 package hudson.tasks.junit;
 
+import hudson.tasks.test.AbstractTestResultAction;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,6 +55,31 @@ public class Widget {
         lines.add(new Line(String.join(", ", counts)));
 
         lines.add(new Line(Messages.Widget_Took(result.getDurationString())));
+    }
+
+    /**
+     * Creates the widget of test results that only provide the counts of the tests, e.g. the results of other plugins
+     * that extend {@link AbstractTestResultAction}.
+     */
+    public Widget(AbstractTestResultAction<?> action) {
+        int failCount = action.getFailCount();
+        int skipCount = action.getSkipCount();
+        int totalCount = action.getTotalCount();
+
+        this.symbol = failCount > 0 ? "symbol-status-red" : "symbol-status-blue";
+
+        List<String> counts = new ArrayList<>();
+        if (failCount > 0) {
+            lines.add(new Line(Messages.Widget_Failed(failCount)));
+            counts.add(Messages.Widget_Passed(totalCount - failCount - skipCount));
+        } else {
+            lines.add(new Line(Messages.Widget_AllTestsPassing()));
+        }
+        if (skipCount > 0) {
+            counts.add(Messages.Widget_Skipped(skipCount));
+        }
+        counts.add(Messages.Widget_Total(totalCount));
+        lines.add(new Line(String.join(", ", counts)));
     }
 
     public String getSymbol() {

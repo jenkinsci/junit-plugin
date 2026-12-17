@@ -36,12 +36,14 @@ import hudson.model.HealthReportingAction;
 import hudson.model.Project;
 import hudson.model.ResultTrend;
 import hudson.model.Run;
+import hudson.tasks.junit.Widget;
 import hudson.util.Area;
 import hudson.util.ChartUtil;
 import hudson.util.ColorPalette;
 import hudson.util.DataSetBuilder;
 import hudson.util.ShiftedCategoryAxis;
 import hudson.util.StackedAreaRenderer2;
+import io.jenkins.plugins.echarts.BuildTrendChart;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.Collections;
@@ -191,6 +193,25 @@ public abstract class AbstractTestResultAction<T extends AbstractTestResultActio
     @Override
     public String getIconFileName() {
         return null;
+    }
+
+    /**
+     * Returns the summary of the test results that is shown in the card of the test results on the build page.
+     * Subclasses with more details than the counts of the tests override this method.
+     */
+    public Widget getWidget() {
+        return new Widget(this);
+    }
+
+    /**
+     * Returns the trend of the test results of this build and of the builds before it, shown in the card of the test
+     * results on the build page.
+     */
+    @Restricted(NoExternalUse.class)
+    public BuildTrendChart getTrendChart() {
+        return new BuildTrendChart(
+                () -> run != null && TestResultProjectAction.hasTrend(this),
+                configuration -> TestResultProjectAction.createChartModel(this, configuration));
     }
 
     /**
