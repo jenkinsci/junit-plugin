@@ -35,6 +35,7 @@ import hudson.tasks.test.PipelineTestDetails;
 import hudson.tasks.test.TabulatedResult;
 import hudson.tasks.test.TestObject;
 import io.jenkins.plugins.junit.opentest.OtrReader;
+import io.jenkins.plugins.junit.opentest.OtrSocketServer;
 import io.jenkins.plugins.junit.storage.TestResultImpl;
 import io.jenkins.plugins.prism.PrismConfiguration;
 import java.io.File;
@@ -561,7 +562,10 @@ public final class TestResult extends MetaTabulatedResult {
             add(sr);
         } else if (OtrReader.detect(reportFile) != null) {
             openTestReports.add(new OpenTestReportConverter.TestRun(
-                    parseSuites(reportFile, pipelineTestDetails), OpenTestReportConverter.unfinished(reportFile)));
+                    parseSuites(reportFile, pipelineTestDetails), OtrSocketServer.isInterrupted(reportFile)));
+        } else if (OtrSocketServer.isInterrupted(reportFile)) {
+            // a stream of test events cut off before there was anything to read
+            LOGGER.fine(() -> "Skipping " + reportFile + ", which was cut off");
         } else {
             parse(reportFile, pipelineTestDetails);
         }
