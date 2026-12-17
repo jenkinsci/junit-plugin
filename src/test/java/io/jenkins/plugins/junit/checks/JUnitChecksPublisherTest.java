@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.hamcrest.Matchers.not;
 
 import hudson.FilePath;
+import hudson.model.Label;
 import hudson.model.Result;
 import hudson.tasks.junit.TestResultTest;
 import io.jenkins.plugins.checks.api.ChecksConclusion;
@@ -284,6 +285,49 @@ public class JUnitChecksPublisherTest {
 
         assertThat(output.getTitle().get(), is("No test results found"));
         assertThat(output.getText().get(), is(""));
+    }
+
+    @Test
+    void missingReportsPublishFailedNamedCheck() throws Exception {
+        rule.createOnlineSlave(Label.get("remote"));
+        WorkflowJob job = rule.jenkins.createProject(WorkflowJob.class, "missing");
+        job.setDefinition(
+                new CpsFlowDefinition("node('remote') { junit testResults: '*.xml', checksName: 'unit' }", true));
+
+        rule.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0));
+        ChecksDetails check = getDetail();
+        assertThat(check.getName().orElseThrow(), is("unit"));
+        assertThat(check.getStatus(), is(ChecksStatus.COMPLETED));
+        assertThat(check.getConclusion(), is(ChecksConclusion.FAILURE));
+    }
+
+    @Test
+    void emptyReportPublishesFailedStageCheck() throws Exception {
+        WorkflowJob job = rule.jenkins.createProject(WorkflowJob.class, "empty");
+        job.setDefinition(new CpsFlowDefinition("""
+                stage('unit') {
+                  node {
+                    writeFile file: 'empty.xml', text: '<testsuites/>'
+                    junit '*.xml'
+                  }
+                }
+                """, true));
+
+        rule.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0));
+        ChecksDetails check = getDetail();
+        assertThat(check.getName().orElseThrow(), is("Tests / unit"));
+        assertThat(check.getStatus(), is(ChecksStatus.COMPLETED));
+        assertThat(check.getConclusion(), is(ChecksConclusion.FAILURE));
+    }
+
+    @Test
+    void missingReportsRespectSkipPublishingChecks() throws Exception {
+        WorkflowJob job = rule.jenkins.createProject(WorkflowJob.class, "skipped");
+        job.setDefinition(
+                new CpsFlowDefinition("node { junit testResults: '*.xml', skipPublishingChecks: true }", true));
+
+        rule.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0));
+        assertThat(getDetails().size(), is(0));
     }
 
     @Test
