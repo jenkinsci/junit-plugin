@@ -35,6 +35,7 @@ import hudson.tasks.test.PipelineTestDetails;
 import hudson.tasks.test.TabulatedResult;
 import hudson.tasks.test.TestObject;
 import io.jenkins.plugins.junit.opentest.OtrReader;
+import io.jenkins.plugins.junit.opentest.OtrSocketServer;
 import io.jenkins.plugins.junit.storage.TestResultImpl;
 import io.jenkins.plugins.prism.PrismConfiguration;
 import java.io.File;
@@ -550,7 +551,10 @@ public final class TestResult extends MetaTabulatedResult {
             PipelineTestDetails pipelineTestDetails,
             List<OpenTestReportConverter.TestRun> openTestReports)
             throws IOException {
-        if (reportFile.length() == 0) {
+        if (reportFile.length() == 0 && OtrSocketServer.isInterrupted(reportFile)) {
+            // a stream of test events cut off before it started
+            openTestReports.add(new OpenTestReportConverter.TestRun(List.of(), true));
+        } else if (reportFile.length() == 0) {
             if (LOGGER.isLoggable(Level.FINE)) {
                 LOGGER.fine("reportFile:" + reportFile + " is empty");
             }
@@ -560,7 +564,12 @@ public final class TestResult extends MetaTabulatedResult {
                     sr, "[empty]", "Test report file " + reportFile.getAbsolutePath() + " was length 0"));
             add(sr);
         } else if (OtrReader.detect(reportFile) != null) {
-            openTestReports.add(new OpenTestReportConverter.TestRun(parseSuites(reportFile, pipelineTestDetails)));
+            openTestReports.add(new OpenTestReportConverter.TestRun(
+                    parseSuites(reportFile, pipelineTestDetails), OtrSocketServer.isInterrupted(reportFile)));
+        } else if (OtrSocketServer.isInterrupted(reportFile)) {
+            // a stream of test events cut off before there was anything to read
+            LOGGER.fine(() -> "Nothing to read in " + reportFile + ", which was cut off");
+            openTestReports.add(new OpenTestReportConverter.TestRun(List.of(), true));
         } else {
             parse(reportFile, pipelineTestDetails);
         }
