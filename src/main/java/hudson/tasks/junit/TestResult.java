@@ -565,7 +565,8 @@ public final class TestResult extends MetaTabulatedResult {
                     parseSuites(reportFile, pipelineTestDetails), OtrSocketServer.isInterrupted(reportFile)));
         } else if (OtrSocketServer.isInterrupted(reportFile)) {
             // a stream of test events cut off before there was anything to read
-            LOGGER.fine(() -> "Skipping " + reportFile + ", which was cut off");
+            LOGGER.fine(() -> "Nothing to read in " + reportFile + ", which was cut off");
+            openTestReports.add(new OpenTestReportConverter.TestRun(List.of(), true));
         } else {
             parse(reportFile, pipelineTestDetails);
         }
