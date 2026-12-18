@@ -627,8 +627,16 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         this.isProperFailure = properFailure;
     }
 
-    static String fixNULs(String stdio) { // JENKINS-71139
-        return stdio == null ? null : stdio.replace("\u0000", "^@");
+    /**
+     * Replaces characters that XStream refuses to write, which would otherwise fail the whole build when the result
+     * is saved: NUL becomes {@code ^@} (JENKINS-71139), and the noncharacters U+FFFE and U+FFFF, which are not
+     * allowed in XML, become the replacement character U+FFFD.
+     */
+    static String fixNULs(String stdio) {
+        if (stdio == null) {
+            return null;
+        }
+        return stdio.replace("\u0000", "^@").replace('\uFFFE', '\uFFFD').replace('\uFFFF', '\uFFFD');
     }
 
     /**
