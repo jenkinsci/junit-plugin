@@ -23,7 +23,7 @@ THE SOFTWARE.
 -->
 
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout">
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout" xmlns:c="/charts">
     <l:card title="${it.displayName}" expandable="${it.urlName}">
         <j:set var="widget" value="${it.widget}" />
 
@@ -44,5 +44,6 @@ THE SOFTWARE.
                 </div>
             </j:forEach>
         </a>
+        <c:card-trend-chart it="${it.trendChart}" configurationId="junit" job="${it.run.parent}" urlName="${it.urlName}" />
     </l:card>
 </j:jelly>

@@ -1,7 +1,9 @@
 package hudson.tasks.test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 
 import hudson.Functions;
 import hudson.model.AbstractBuild;
@@ -38,6 +40,9 @@ class AggregatedTestResultPublisherTest {
 
     public static final String TEST_PROJECT_NAME = "junit";
     public static final String AGGREGATION_PROJECT_NAME = "aggregated";
+
+    private static final String NEW_JOB_PAGE_FLAG = "new-job-page.flag.defaultValue";
+    private static final String NEW_BUILD_PAGE_FLAG = "new-build-page.flag.defaultValue";
 
     private FreeStyleProject upstreamProject;
     private FreeStyleProject downstreamProject;
@@ -81,6 +86,40 @@ class AggregatedTestResultPublisherTest {
                 .follow()
                 .hasLinkToTestResultOfBuild(TEST_PROJECT_NAME, 1);
         buildPage.assertNoTestReportLink();
+    }
+
+    @LocalData
+    @Test
+    void aggregatedTestResultsNotOnNewJobPageWithNewBuildPage() throws Exception {
+        createUpstreamProjectWithNoTests();
+        createDownstreamProjectWithTests();
+        buildOnce();
+
+        System.setProperty(NEW_JOB_PAGE_FLAG, "true");
+        System.setProperty(NEW_BUILD_PAGE_FLAG, "true");
+        try {
+            String text = wc.getPage(upstreamProject).asNormalizedText();
+            assertThat(text, not(containsString("Latest Aggregated Test Result")));
+        } finally {
+            System.clearProperty(NEW_JOB_PAGE_FLAG);
+            System.clearProperty(NEW_BUILD_PAGE_FLAG);
+        }
+    }
+
+    @LocalData
+    @Test
+    void aggregatedTestResultsOnNewJobPageWithClassicBuildPage() throws Exception {
+        createUpstreamProjectWithNoTests();
+        createDownstreamProjectWithTests();
+        buildOnce();
+
+        System.setProperty(NEW_JOB_PAGE_FLAG, "true");
+        try {
+            String text = wc.getPage(upstreamProject).asNormalizedText();
+            assertThat(text, containsString("Latest Aggregated Test Result"));
+        } finally {
+            System.clearProperty(NEW_JOB_PAGE_FLAG);
+        }
     }
 
     @LocalData

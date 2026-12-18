@@ -9,6 +9,7 @@ import java.util.NoSuchElementException;
 
 public class TestResultActionIterable implements Iterable<BuildResult<AbstractTestResultAction<?>>> {
     private final AbstractTestResultAction<?> latestAction;
+    private final Class<? extends AbstractTestResultAction> actionType;
 
     /**
      * Creates a new iterator that selects action of the given type {@code actionType}.
@@ -17,30 +18,53 @@ public class TestResultActionIterable implements Iterable<BuildResult<AbstractTe
      *         the baseline to start from
      */
     public TestResultActionIterable(final AbstractTestResultAction<?> baseline) {
+        this(baseline, AbstractTestResultAction.class);
+    }
+
+    /**
+     * Creates a new iterator that starts with the baseline and continues with the actions of the given type in the
+     * previous builds.
+     *
+     * @param baseline
+     *         the baseline to start from
+     * @param actionType
+     *         the type of the actions in the previous builds
+     */
+    @SuppressWarnings("rawtypes")
+    TestResultActionIterable(
+            final AbstractTestResultAction<?> baseline, final Class<? extends AbstractTestResultAction> actionType) {
         this.latestAction = baseline;
+        this.actionType = actionType;
     }
 
     @NonNull
     @Override
     public Iterator<BuildResult<AbstractTestResultAction<?>>> iterator() {
         if (latestAction == null) {
-            return new TestResultActionIterator(null);
+            return new TestResultActionIterator(null, actionType);
         }
-        return new TestResultActionIterator(latestAction);
+        return new TestResultActionIterator(latestAction, actionType);
     }
 
     private static class TestResultActionIterator implements Iterator<BuildResult<AbstractTestResultAction<?>>> {
         private AbstractTestResultAction<?> cursor;
         private AbstractTestResultAction<?> initialValue;
+        private final Class<? extends AbstractTestResultAction> actionType;
 
         /**
          * Creates a new iterator starting from the baseline.
          *
          * @param baseline
          *         the run to start from
+         * @param actionType
+         *         the type of the actions in the previous builds
          */
-        TestResultActionIterator(final AbstractTestResultAction<?> baseline) {
+        @SuppressWarnings("rawtypes")
+        TestResultActionIterator(
+                final AbstractTestResultAction<?> baseline,
+                final Class<? extends AbstractTestResultAction> actionType) {
             initialValue = baseline;
+            this.actionType = actionType;
         }
 
         @Override
@@ -53,7 +77,7 @@ public class TestResultActionIterable implements Iterable<BuildResult<AbstractTe
                 return false;
             }
 
-            AbstractTestResultAction<?> previousBuild = cursor.getPreviousResult(AbstractTestResultAction.class, true);
+            AbstractTestResultAction<?> previousBuild = cursor.getPreviousResult(actionType, true);
             return previousBuild != null;
         }
 
@@ -82,7 +106,7 @@ public class TestResultActionIterable implements Iterable<BuildResult<AbstractTe
                 run = initialValue;
                 initialValue = null;
             } else {
-                run = cursor.getPreviousResult(AbstractTestResultAction.class, true);
+                run = cursor.getPreviousResult(actionType, true);
             }
             return run;
         }

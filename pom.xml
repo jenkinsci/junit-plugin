@@ -60,6 +60,17 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+      <!-- TODO remove with a bom that includes the versions required by the echarts-api snapshot -->
+      <dependency>
+        <groupId>io.jenkins.plugins</groupId>
+        <artifactId>bootstrap5-api</artifactId>
+        <version>5.3.9-1156.va_4c7fef67c56</version>
+      </dependency>
+      <dependency>
+        <groupId>io.jenkins.plugins</groupId>
+        <artifactId>jackson3-api</artifactId>
+        <version>3.3.0-106.v7fce5d2b_e547</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -81,6 +92,8 @@
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>echarts-api</artifactId>
+      <!-- TODO release of jenkinsci/echarts-api-plugin with BuildTrendChart and c:card-trend-chart -->
+      <version>6.1.0-trendcard-SNAPSHOT</version>
     </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
