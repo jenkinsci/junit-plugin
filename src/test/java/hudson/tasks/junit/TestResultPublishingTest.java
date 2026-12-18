@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import hudson.FilePath;
 import hudson.Launcher;
@@ -55,6 +56,8 @@ import org.htmlunit.html.HtmlElement;
 import org.htmlunit.html.HtmlPage;
 import org.htmlunit.html.HtmlTable;
 import org.htmlunit.xml.XmlPage;
+import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
+import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
@@ -328,6 +331,35 @@ class TestResultPublishingTest {
         p.getBuildersList().add(new TouchBuilder());
         p.getPublishersList().add(new JUnitResultArchiver("TEST-foo.xml", false, null));
         rule.assertBuildStatus(Result.UNSTABLE, p.scheduleBuild2(0).get());
+    }
+
+    @Issue("GH-577")
+    @Test
+    void latestTestResultLinkSkipsLastCompletedBuildWithoutTestResults() throws Exception {
+        WorkflowJob job = rule.createProject(WorkflowJob.class, "fails-before-tests");
+        job.setDefinition(new CpsFlowDefinition("""
+                node {
+                    if (currentBuild.number == 1) {
+                        writeFile file: 'TEST-sample.xml', text: '<testsuite name="sample"><testcase classname="sample.SampleTest" name="passes"/></testsuite>'
+                        junit 'TEST-sample.xml'
+                    } else {
+                        error 'Failed before the tests ran'
+                    }
+                }
+                """, true));
+        rule.buildAndAssertSuccess(job);
+        rule.buildAndAssertStatus(Result.FAILURE, job);
+
+        HtmlPage projectPage =
+                WebClientFactory.createWebClientWithDisabledJavaScript(rule).getPage(job);
+        // the new job page intentionally hides this summary
+        // TODO can be removed after baseline is above https://github.com/jenkinsci/jenkins/pull/27447
+        assumeFalse(new ProjectPage(projectPage).isNewJobPage());
+        HtmlAnchor latestTestResult = projectPage.getAnchorByHref("1/testReport/");
+        assertThat(latestTestResult.getTextContent(), is("Latest Test Result"));
+        rule.assertXPathResultsContainText(projectPage, "//td", "(no failures)");
+        HtmlPage testReport = latestTestResult.click();
+        assertThat(testReport.getUrl().getPath(), is("/jenkins/job/fails-before-tests/1/testReport/"));
     }
 
     private static final class TestBuilder extends Builder {
