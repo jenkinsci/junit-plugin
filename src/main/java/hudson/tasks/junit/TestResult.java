@@ -551,7 +551,10 @@ public final class TestResult extends MetaTabulatedResult {
             PipelineTestDetails pipelineTestDetails,
             List<OpenTestReportConverter.TestRun> openTestReports)
             throws IOException {
-        if (reportFile.length() == 0) {
+        if (reportFile.length() == 0 && OtrSocketServer.isInterrupted(reportFile)) {
+            // a stream of test events cut off before it started
+            openTestReports.add(new OpenTestReportConverter.TestRun(List.of(), true));
+        } else if (reportFile.length() == 0) {
             if (LOGGER.isLoggable(Level.FINE)) {
                 LOGGER.fine("reportFile:" + reportFile + " is empty");
             }
