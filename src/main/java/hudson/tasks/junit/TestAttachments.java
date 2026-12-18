@@ -274,6 +274,11 @@ public final class TestAttachments {
                     continue;
                 }
                 if (OtrReader.detect(report) == null) {
+                    if (OtrSocketServer.isInterrupted(report)) {
+                        // cut off before there was anything to read, which tells reruns apart all the same
+                        dirs.add(report.getParentFile().toPath().toRealPath());
+                        reports.add(new OpenTestReportConverter.TestRun(List.of(), true));
+                    }
                     continue;
                 }
                 dirs.add(report.getParentFile().toPath().toRealPath());
