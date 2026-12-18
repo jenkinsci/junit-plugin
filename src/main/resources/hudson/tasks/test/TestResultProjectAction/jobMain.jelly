@@ -29,11 +29,12 @@ THE SOFTWARE.
 
     <j:if test="${!newJobPage}">
         <table style="margin-top: 1em; margin-left: 1em;">
-            <j:set var="tr"
-                   value="${it.job.lastCompletedBuild.getAction(it.class.classLoader.loadClass('hudson.tasks.test.AbstractTestResultAction'))}"/>
+            <j:set var="tr" value="${it.lastTestResultAction}"/>
             <j:if test="${tr != null}">
+                <!-- the last completed build may have failed before recording any test results -->
+                <j:set var="trBuild" value="${tr.run == null || tr.run == it.job.lastCompletedBuild ? 'lastCompletedBuild' : tr.run.number}"/>
                 <t:summary icon="symbol-checkbox-outline plugin-ionicons-api">
-                    <a href="lastCompletedBuild/${tr.urlName}/">${%Latest Test Result}</a>
+                    <a href="${trBuild}/${tr.urlName}/">${%Latest Test Result}</a>
                     <st:nbsp/>
                     <test:test-result it="${tr}"/>
                 </t:summary>
