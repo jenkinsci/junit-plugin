@@ -12,6 +12,7 @@ import hudson.remoting.VirtualChannel;
 import hudson.slaves.WorkspaceList;
 import hudson.tasks.test.PipelineTestDetails;
 import io.jenkins.plugins.junit.opentest.OtrReader;
+import io.jenkins.plugins.junit.opentest.OtrSocketServer;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -273,12 +274,19 @@ public final class TestAttachments {
                     continue;
                 }
                 if (OtrReader.detect(report) == null) {
+                    if (OtrSocketServer.isInterrupted(report)) {
+                        // cut off before there was anything to read, which tells reruns apart all the same
+                        dirs.add(report.getParentFile().toPath().toRealPath());
+                        reports.add(new OpenTestReportConverter.TestRun(List.of(), true));
+                    }
                     continue;
                 }
                 dirs.add(report.getParentFile().toPath().toRealPath());
                 // converted just like the results, so that the test names match
-                reports.add(new OpenTestReportConverter.TestRun(OpenTestReportConverter.parse(
-                        report, StdioRetention.NONE, true, keepTestNames, pipelineTestDetails)));
+                reports.add(new OpenTestReportConverter.TestRun(
+                        OpenTestReportConverter.parse(
+                                report, StdioRetention.NONE, true, keepTestNames, pipelineTestDetails),
+                        OtrSocketServer.isInterrupted(report)));
             }
             OpenTestReportConverter.Reruns reruns = OpenTestReportConverter.mergeReruns(reports);
             for (SuiteResult suite : reruns.suites()) {

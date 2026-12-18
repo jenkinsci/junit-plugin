@@ -131,6 +131,11 @@ withOpenTestReporting {
   are archived by default; use `keepProperties: false` or `archiveAttachments: false` to turn that off.
 * If a test JVM crashes or is killed, the results received so far are kept and the tests that were running are
   reported as failures.
+* If the agent process restarts along with the controller, the step carries on listening once it is back. Results of
+  tests that finished meanwhile are missing though, so the step says so and marks the stage as unstable. Agents
+  launched over SSH restart whenever the controller does. If the tests also write JUnit XML reports, as Maven and Gradle
+  do by default, set `fallbackTestResults: '**/target/surefire-reports/TEST-*.xml'` to fill in what is missing from them.
+  The pattern should match the reports of all tests run in the block.
 
 The step listens on a socket on the loopback interface of the agent, so the tests must run in the same network
 namespace as the agent process: being on the same machine is not enough when they run in a separate container, such as
