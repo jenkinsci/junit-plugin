@@ -48,7 +48,10 @@ import hudson.tasks.test.PipelineTestDetails;
 import hudson.util.DescribableList;
 import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
+import io.jenkins.plugins.checks.api.ChecksConclusion;
 import io.jenkins.plugins.checks.api.ChecksDetails;
+import io.jenkins.plugins.checks.api.ChecksOutput;
+import io.jenkins.plugins.checks.api.ChecksStatus;
 import io.jenkins.plugins.junit.checks.JUnitChecksPublisher;
 import io.jenkins.plugins.junit.storage.FileJunitTestResultStorage;
 import io.jenkins.plugins.junit.storage.JunitTestResultStorage;
@@ -295,6 +298,39 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             Launcher launcher,
             TaskListener listener)
             throws InterruptedException, IOException {
+        try {
+            return recordResults(task, pipelineTestDetails, build, reports, workspace, launcher, listener);
+        } catch (JUnitParser.NoTestResultsException e) {
+            if (!task.isSkipPublishingChecks()) {
+                try {
+                    ChecksOutput output = new ChecksOutput.ChecksOutputBuilder()
+                            .withTitle(e.getMessage())
+                            .withSummary(e.getMessage())
+                            .build();
+                    ChecksDetails details = new ChecksDetails.ChecksDetailsBuilder()
+                            .withName(checksName(task, pipelineTestDetails))
+                            .withStatus(ChecksStatus.COMPLETED)
+                            .withConclusion(ChecksConclusion.FAILURE)
+                            .withOutput(output)
+                            .build();
+                    JUnitChecksPublisher.publishChecks(build, details, listener);
+                } catch (Exception x) {
+                    Functions.printStackTrace(x, listener.error("Publishing JUnit checks failed:"));
+                }
+            }
+            throw e;
+        }
+    }
+
+    private static TestResultSummary recordResults(
+            JUnitTask task,
+            PipelineTestDetails pipelineTestDetails,
+            Run<?, ?> build,
+            FilePath reports,
+            FilePath workspace,
+            Launcher launcher,
+            TaskListener listener)
+            throws IOException, InterruptedException {
         JunitTestResultStorage storage = JunitTestResultStorage.find();
         if (storage instanceof FileJunitTestResultStorage) {
             listener.getLogger().println(Messages.JUnitResultArchiver_Recording());
@@ -358,7 +394,7 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
                 if (task.isAllowEmptyResults()) {
                     listener.getLogger().println(Messages.JUnitResultArchiver_ResultIsEmpty());
                 } else {
-                    throw new AbortException(Messages.JUnitResultArchiver_ResultIsEmpty());
+                    throw new JUnitParser.NoTestResultsException(Messages.JUnitResultArchiver_ResultIsEmpty());
                 }
             }
 
@@ -381,22 +417,11 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             }
 
             if (!task.isSkipPublishingChecks()) {
-                // If we haven't been provided with a checks name, and we have pipeline test details, set the checks
-                // name to be a ' / '-joined string of the enclosing blocks names, plus 'Tests' at the start. If
-                // there are no enclosing blocks, you'll end up with just 'Tests'.
-                String checksName = task.getChecksName();
-                if (checksName == null && pipelineTestDetails != null) {
-                    List<String> checksComponents = new ArrayList<>(pipelineTestDetails.getEnclosingBlockNames());
-                    checksComponents.add(DEFAULT_CHECKS_NAME);
-                    Collections.reverse(checksComponents);
-                    checksName = String.join(" / ", checksComponents);
-                }
-                if (Util.fixEmpty(checksName) == null) {
-                    checksName = DEFAULT_CHECKS_NAME;
-                }
                 // Build the checks now: a parallel junit step may merge into this result once the lock is released.
                 try {
-                    checksDetails = new JUnitChecksPublisher(build, checksName, result, summary).extractChecksDetails();
+                    checksDetails = new JUnitChecksPublisher(
+                                    build, checksName(task, pipelineTestDetails), result, summary)
+                            .extractChecksDetails();
                 } catch (Exception x) {
                     Functions.printStackTrace(x, listener.error("Publishing JUnit checks failed:"));
                 }
@@ -414,6 +439,17 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
         }
 
         return summary;
+    }
+
+    private static String checksName(JUnitTask task, PipelineTestDetails pipelineTestDetails) {
+        String checksName = task.getChecksName();
+        if (checksName == null && pipelineTestDetails != null) {
+            List<String> components = new ArrayList<>(pipelineTestDetails.getEnclosingBlockNames());
+            components.add(DEFAULT_CHECKS_NAME);
+            Collections.reverse(components);
+            return String.join(" / ", components);
+        }
+        return Util.fixEmpty(checksName) == null ? DEFAULT_CHECKS_NAME : checksName;
     }
 
     /**

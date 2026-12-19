@@ -48,6 +48,14 @@ import org.apache.tools.ant.types.FileSet;
  */
 public class JUnitParser extends TestResultParser {
 
+    static final class NoTestResultsException extends AbortException {
+        private static final long serialVersionUID = 1L;
+
+        NoTestResultsException(String message) {
+            super(message);
+        }
+    }
+
     private static final Logger LOGGER = Logger.getLogger(JUnitParser.class.getName());
 
     private final StdioRetention stdioRetention;
@@ -291,7 +299,7 @@ public class JUnitParser extends TestResultParser {
                     result = new TestResult();
                 } else {
                     // no test result. Most likely a configuration error or fatal problem
-                    throw new AbortException(Messages.JUnitResultArchiver_NoTestReportFound());
+                    throw new NoTestResultsException(Messages.JUnitResultArchiver_NoTestReportFound());
                 }
             }
             return handle(result);
