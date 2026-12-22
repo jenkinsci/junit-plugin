@@ -137,7 +137,8 @@ withOpenTestReporting {
   launched over SSH restart whenever the controller does. If the tests also write JUnit XML reports, as Maven and Gradle
   do by default, set `testResults: '**/target/surefire-reports/TEST-*.xml'`: the results of the block are then taken
   from the files written since it started rather than from the stream, so the pattern should match the reports of all
-  tests run in the block. Those results have no attachments, nor anything else only the stream carries.
+  tests run in the block. Those results have no attachments, nor anything else only the stream carries. The stage is
+  then only marked as unstable if no file matching the pattern was written.
 
 The step listens on a socket on the loopback interface of the agent, so the tests must run in the same network
 namespace as the agent process: being on the same machine is not enough when they run in a separate container, such as
