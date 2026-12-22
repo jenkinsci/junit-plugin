@@ -127,13 +127,18 @@ withOpenTestReporting {
 
 * Results can be followed live from the *Live Test Results* link of the build.
 * When the block ends (whether or not it succeeded), the results are recorded as if by `junit`, which accepts the same
-  options (except the report pattern) and returns the same summary. Unlike `junit`, properties are kept and attachments
-  are archived by default; use `keepProperties: false` or `archiveAttachments: false` to turn that off.
+  options and returns the same summary; `testResults` is only used for results that could not be streamed, see below.
+  Unlike `junit`, properties are kept and attachments are archived by default; use `keepProperties: false` or
+  `archiveAttachments: false` to turn that off.
 * If a test JVM crashes or is killed, the results received so far are kept and the tests that were running are
   reported as failures.
 * If the agent process restarts along with the controller, the step carries on listening once it is back. Results of
   tests that finished meanwhile are missing though, so the step says so and marks the stage as unstable. Agents
-  launched over SSH restart whenever the controller does.
+  launched over SSH restart whenever the controller does. If the tests also write JUnit XML reports, as Maven and Gradle
+  do by default, set `testResults: '**/target/surefire-reports/TEST-*.xml'`: the results of the block are then taken
+  from the files written since it started rather than from the stream, so the pattern should match the reports of all
+  tests run in the block. Those results have no attachments, nor anything else only the stream carries. The stage is
+  then only marked as unstable if no file matching the pattern was written.
 
 The step listens on a socket on the loopback interface of the agent, so the tests must run in the same network
 namespace as the agent process: being on the same machine is not enough when they run in a separate container, such as
