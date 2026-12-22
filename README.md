@@ -132,9 +132,9 @@ withOpenTestReporting {
   `archiveAttachments: false` to turn that off.
 * If a test JVM crashes or is killed, the results received so far are kept and the tests that were running are
   reported as failures.
-* If the agent process restarts along with the controller, the step carries on listening once it is back. Results of
-  tests that finished meanwhile are missing though, so the step says so and marks the stage as unstable. Agents
-  launched over SSH restart whenever the controller does. If the tests also write JUnit XML reports, as Maven and Gradle
+* If the agent process restarts, on its own or along with the controller, the step carries on listening once it is
+  back, and the live results keep updating. Results of tests that finished meanwhile are missing though, so the step
+  says so and marks the stage as unstable. Agents launched over SSH restart whenever the controller does. If the tests also write JUnit XML reports, as Maven and Gradle
   do by default, set `testResults: '**/target/surefire-reports/TEST-*.xml'`: the results of the block are then taken
   from the files written since it started rather than from the stream, so the pattern should match the reports of all
   tests run in the block. Those results have no attachments, nor anything else only the stream carries. The stage is
