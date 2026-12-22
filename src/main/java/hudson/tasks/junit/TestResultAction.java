@@ -489,6 +489,7 @@ public class TestResultAction extends AbstractTestResultAction<TestResultAction>
         return this;
     }
 
+    @Override
     public Widget getWidget() {
         return new Widget(getResult());
     }

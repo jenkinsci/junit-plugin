@@ -56,6 +56,31 @@ public class Widget {
         lines.add(new Line(Messages.Widget_Took(result.getDurationString())));
     }
 
+    /**
+     * Summarises results that only have counts, such as aggregated test results or those of other plugins.
+     *
+     * @param failCount the number of failed tests
+     * @param skipCount the number of skipped tests
+     * @param totalCount the number of tests
+     */
+    public Widget(int failCount, int skipCount, int totalCount) {
+        boolean isFailed = failCount > 0;
+        this.symbol = isFailed ? "symbol-status-red" : "symbol-status-blue";
+
+        List<String> counts = new ArrayList<>();
+        if (isFailed) {
+            lines.add(new Line(Messages.Widget_Failed(failCount)));
+            counts.add(Messages.Widget_Passed(totalCount - failCount - skipCount));
+        } else {
+            lines.add(new Line(Messages.Widget_AllTestsPassing()));
+        }
+        if (skipCount > 0) {
+            counts.add(Messages.Widget_Skipped(skipCount));
+        }
+        counts.add(Messages.Widget_Total(totalCount));
+        lines.add(new Line(String.join(", ", counts)));
+    }
+
     public String getSymbol() {
         return symbol;
     }

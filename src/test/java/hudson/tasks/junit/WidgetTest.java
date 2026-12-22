@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import hudson.FilePath;
 import hudson.model.FreeStyleProject;
 import hudson.model.Result;
+import hudson.tasks.test.AbstractTestResultAction;
+import hudson.tasks.test.AggregatedTestResultPublisher;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.List;
@@ -70,5 +72,42 @@ class WidgetTest {
 
         assertEquals("1 regression", changes.get(0).getText());
         assertEquals("1 fixed", changes.get(1).getText());
+    }
+
+    @Test
+    void summarisesCountsOfOtherResults() {
+        Widget widget = new Widget(2, 1, 10);
+
+        assertEquals("symbol-status-red", widget.getSymbol());
+        assertEquals(
+                "2 tests failed", widget.getLines().get(0).getSegments().get(0).getText());
+        assertEquals(
+                "7 passed, 1 skipped, 10 total",
+                widget.getLines().get(1).getSegments().get(0).getText());
+    }
+
+    @Test
+    void summarisesPassingCountsOfOtherResults() {
+        Widget widget = new Widget(0, 0, 4);
+
+        assertEquals("symbol-status-blue", widget.getSymbol());
+        assertEquals(
+                "All tests are passing!",
+                widget.getLines().get(0).getSegments().get(0).getText());
+        assertEquals("4 total", widget.getLines().get(1).getSegments().get(0).getText());
+    }
+
+    @Test
+    @WithJenkins
+    void aggregatedResultsHaveSummary(JenkinsRule rule) throws Exception {
+        FreeStyleProject p = rule.createFreeStyleProject();
+        p.getPublishersList().add(new AggregatedTestResultPublisher(null));
+        AbstractTestResultAction<?> action =
+                rule.buildAndAssertSuccess(p).getAction(AggregatedTestResultPublisher.TestResultAction.class);
+
+        Widget widget = action.getWidget();
+
+        assertEquals("symbol-status-blue", widget.getSymbol());
+        assertEquals("0 total", widget.getLines().get(1).getSegments().get(0).getText());
     }
 }
