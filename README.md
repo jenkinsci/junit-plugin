@@ -143,6 +143,8 @@ withOpenTestReporting {
 The step listens on a socket on the loopback interface of the agent, so the tests must run in the same network
 namespace as the agent process: being on the same machine is not enough when they run in a separate container, such as
 with `docker.image(…).inside` without `--network host`.
+It listens on the same port on `127.0.0.1` and on `::1`, whichever of the two the agent has, as each test JVM connects to
+its own loopback address: `::1` on a host without IPv4, or with `-Djava.net.preferIPv6Addresses=true`.
 `org.junit.platform:junit-platform-reporting` must be on the test runtime classpath.
 Attached files are not part of the stream: test JVMs write them to their JUnit output directory
 (`junit.platform.reporting.output.dir`, by default `target` or `build`), and when the block ends they are looked up in
