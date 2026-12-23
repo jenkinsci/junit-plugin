@@ -36,6 +36,7 @@ import hudson.model.HealthReportingAction;
 import hudson.model.Project;
 import hudson.model.ResultTrend;
 import hudson.model.Run;
+import hudson.tasks.junit.Widget;
 import hudson.util.Area;
 import hudson.util.ChartUtil;
 import hudson.util.ColorPalette;
@@ -158,6 +159,15 @@ public abstract class AbstractTestResultAction<T extends AbstractTestResultActio
      */
     @Exported(visibility = 2)
     public abstract int getTotalCount();
+
+    /**
+     * Gets the summary of the results for the card of the build page.
+     *
+     * @return the summary
+     */
+    public Widget getWidget() {
+        return new Widget(getFailCount(), getSkipCount(), getTotalCount());
+    }
 
     /**
      * Gets the diff string of failures.
