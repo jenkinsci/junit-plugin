@@ -35,6 +35,8 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.io.FileUtils;
@@ -463,6 +465,23 @@ class SuiteResultTest {
         sr = (SuiteResult) f.read();
         System.out.println(TestResultAction.XSTREAM.toXML(sr));
         assertEquals("foo^@bar", sr.getStdout());
+    }
+
+    @Issue("GH-580")
+    @Test
+    void stdioNoncharacters() throws Exception {
+        File report = new File(tmp, "TEST-MyTest.xml");
+        Files.writeString(
+                report.toPath(),
+                "<testsuite name='MyTest' tests='1'><testcase name='test' classname='MyTest'/></testsuite>",
+                StandardCharsets.UTF_8);
+        // U+FFFE and U+FFFF are valid UTF-8 but not allowed in XML, so they can only come from the Surefire output file
+        Files.writeString(new File(tmp, "MyTest-output.txt").toPath(), "foo\uFFFFbar\uFFFEbaz", StandardCharsets.UTF_8);
+        SuiteResult sr = parseOne(report);
+        XmlFile f = new XmlFile(TestResultAction.XSTREAM, new File(tmp, "junitResult.xml"));
+        f.write(sr);
+        sr = (SuiteResult) f.read();
+        assertEquals("foo\uFFFDbar\uFFFDbaz", sr.getStdout());
     }
 
     /**
