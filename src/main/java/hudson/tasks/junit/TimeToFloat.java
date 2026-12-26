@@ -33,25 +33,54 @@ import java.text.ParseException;
  * @author mfriedenhagen
  */
 class TimeToFloat {
-    private String time;
+    private final String time;
 
     public TimeToFloat(String time) {
         this.time = time;
     }
 
     public float parse() {
-        if (time != null) {
-            time = time.replace(",", "");
+        if (time == null) {
+            return 0.0f;
+        }
+        String value = normalizeSeparators(time.trim());
+        if (value.isEmpty()) {
+            return 0.0f;
+        }
+        try {
+            return Float.parseFloat(value);
+        } catch (NumberFormatException e) {
             try {
-                return Float.parseFloat(time);
-            } catch (NumberFormatException e) {
-                try {
-                    return new DecimalFormat().parse(time).floatValue();
-                } catch (ParseException x) {
-                    // hmm, don't know what this format is.
-                }
+                return new DecimalFormat().parse(value).floatValue();
+            } catch (ParseException x) {
+                // hmm, don't know what this format is.
             }
         }
         return 0.0f;
+    }
+
+    /**
+     * Durations are written with a dot or with a comma as the decimal separator, depending on the
+     * locale of whoever produced the report, and a comma is also used as the grouping separator. A
+     * grouping separator always separates groups of exactly three digits, so a single comma that is
+     * followed by one or two digits ("1,5") or by any number of digits after a leading zero ("0,123")
+     * is a decimal comma. Every other comma is treated as a grouping separator and removed.
+     */
+    private static String normalizeSeparators(String value) {
+        if (value.indexOf('.') >= 0) {
+            return value.replace(",", "");
+        }
+        int comma = value.indexOf(',');
+        if (comma < 0 || value.indexOf(',', comma + 1) >= 0) {
+            return value.replace(",", "");
+        }
+        String integerPart = value.substring(0, comma);
+        String fractionPart = value.substring(comma + 1);
+        boolean fractionIsDigits = !fractionPart.isEmpty() && fractionPart.chars().allMatch(Character::isDigit);
+        boolean integerIsZero = integerPart.equals("0") || integerPart.equals("+0") || integerPart.equals("-0");
+        if (fractionIsDigits && (fractionPart.length() <= 2 || integerIsZero)) {
+            return integerPart + "." + fractionPart;
+        }
+        return value.replace(",", "");
     }
 }
