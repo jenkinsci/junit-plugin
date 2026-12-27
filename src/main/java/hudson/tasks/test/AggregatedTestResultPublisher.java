@@ -167,10 +167,12 @@ public class AggregatedTestResultPublisher extends Recorder {
                 Set<AbstractProject> projects = getProject().getTransitiveDownstreamProjects();
                 return projects.stream().filter(p -> p.hasPermission(Item.READ)).collect(Collectors.toSet());
             }
+            // like the form validation; the root project, as this may be a configuration of a matrix project
+            AbstractProject<?, ?> context = getProject().getRootProject();
             List<AbstractProject> r = new ArrayList<>();
             for (String job : Util.tokenize(jobs, ",")) {
                 try {
-                    AbstractProject j = Jenkins.get().getItemByFullName(job.trim(), AbstractProject.class);
+                    AbstractProject j = Jenkins.get().getItem(job.trim(), context, AbstractProject.class);
                     if (j != null) {
                         r.add(j);
                     }
