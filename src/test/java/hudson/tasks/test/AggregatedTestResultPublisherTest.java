@@ -1,9 +1,15 @@
 package hudson.tasks.test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 
 import hudson.Functions;
+import hudson.matrix.AxisList;
+import hudson.matrix.MatrixBuild;
+import hudson.matrix.MatrixProject;
+import hudson.matrix.TextAxis;
 import hudson.model.AbstractBuild;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
@@ -16,6 +22,7 @@ import hudson.tasks.junit.JUnitResultArchiver;
 import hudson.tasks.test.helper.BuildPage;
 import hudson.tasks.test.helper.ProjectPage;
 import hudson.tasks.test.helper.WebClientFactory;
+import hudson.util.FormValidation;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -24,6 +31,7 @@ import jenkins.model.Jenkins;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.MockFolder;
 import org.jvnet.hudson.test.TouchBuilder;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.jvnet.hudson.test.recipes.LocalData;
@@ -128,6 +136,58 @@ class AggregatedTestResultPublisherTest {
                 .assertHasTests()
                 .follow()
                 .hasLinkToTestResultOfBuild(TEST_PROJECT_NAME, 1);
+    }
+
+    @Test
+    void jobsRelativeToFolder() throws Exception {
+        MockFolder folder = j.createFolder("folder");
+        upstreamProject = folder.createProject(FreeStyleProject.class, AGGREGATION_PROJECT_NAME);
+        downstreamProject = folder.createProject(FreeStyleProject.class, TEST_PROJECT_NAME);
+        // same name as the job in the folder, which is the one to be aggregated
+        FreeStyleProject topLevelProject = j.createFreeStyleProject(TEST_PROJECT_NAME);
+
+        assertJobs(TEST_PROJECT_NAME, downstreamProject);
+        assertJobs("./" + TEST_PROJECT_NAME, downstreamProject);
+        assertJobs("folder/" + TEST_PROJECT_NAME, downstreamProject);
+        assertJobs("../" + TEST_PROJECT_NAME, topLevelProject);
+        assertJobs("/" + TEST_PROJECT_NAME, topLevelProject);
+    }
+
+    @Test
+    void jobsRelativeToFolderOfMatrixProject() throws Exception {
+        MockFolder folder = j.createFolder("folder");
+        MatrixProject matrixProject = folder.createProject(MatrixProject.class, "matrix");
+        matrixProject.setAxes(new AxisList(new TextAxis("axis", "value")));
+        matrixProject.getPublishersList().add(new AggregatedTestResultPublisher(TEST_PROJECT_NAME));
+        downstreamProject = folder.createProject(FreeStyleProject.class, TEST_PROJECT_NAME);
+
+        MatrixBuild matrixBuild = j.buildAndAssertSuccess(matrixProject);
+
+        assertThat(matrixBuild.getExactRuns(), hasSize(1));
+        assertThat(
+                matrixBuild
+                        .getExactRuns()
+                        .get(0)
+                        .getAction(AggregatedTestResultPublisher.TestResultAction.class)
+                        .getJobs(),
+                contains(downstreamProject));
+    }
+
+    private void assertJobs(String jobs, FreeStyleProject expected) throws Exception {
+        assertThat(
+                j.jenkins
+                        .getDescriptorByType(AggregatedTestResultPublisher.DescriptorImpl.class)
+                        .doCheckJobs(upstreamProject, jobs)
+                        .kind,
+                is(FormValidation.Kind.OK));
+
+        upstreamProject.getPublishersList().replace(new AggregatedTestResultPublisher(jobs));
+        build = j.buildAndAssertSuccess(upstreamProject);
+        assertThat(
+                jobs,
+                build.getAction(AggregatedTestResultPublisher.TestResultAction.class)
+                        .getJobs(),
+                contains(expected));
     }
 
     private void buildAndSetupPageObjects() throws Exception {
