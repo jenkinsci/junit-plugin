@@ -33,6 +33,8 @@ import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Project;
 import hudson.model.Result;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import org.htmlunit.AlertHandler;
@@ -70,6 +72,35 @@ class HistoryTest {
         }
         assertNotNull(theProject, "We should have a project named " + PROJECT_NAME);
         project = (FreeStyleProject) theProject;
+    }
+
+    @LocalData
+    @Test
+    void testHistoryPagesShowEveryBuild() {
+        List<Integer> expected = new ArrayList<>();
+        for (FreeStyleBuild build : project.getBuilds()) {
+            if (build.getAction(TestResultAction.class) != null) {
+                expected.add(build.getNumber());
+            }
+        }
+        TestResult tr = project.getBuildByNumber(expected.get(0))
+                .getAction(TestResultAction.class)
+                .getResult();
+        History history = tr.getHistory();
+        assertEquals(
+                3, history.retrieveHistorySummary(0, 2).getHistorySummaries().size());
+
+        // Page through the history like the history page does: "end" is inclusive and the next page starts at end + 1
+        int count = 3;
+        List<Integer> shown = new ArrayList<>();
+        for (int start = 0; start < project.getBuilds().size(); start += count) {
+            for (HistoryTestResultSummary summary :
+                    history.retrieveHistorySummary(start, start + count - 1).getHistorySummaries()) {
+                shown.add(summary.getRun().getNumber());
+            }
+        }
+        shown.sort(Collections.reverseOrder());
+        assertEquals(expected, shown);
     }
 
     @LocalData

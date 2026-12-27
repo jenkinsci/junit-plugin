@@ -693,7 +693,7 @@ public class History {
     private HistoryParseResult getHistoryFromFileStorage(int start, int end, int interval) {
         TestObject testObject = getTestObject();
         RunList<?> builds = testObject.getRun().getParent().getBuilds();
-        final int requestedCount = end - start;
+        final int requestedCount = end - start + 1;
         final AtomicBoolean hasTimedOut = new AtomicBoolean(false);
         final AtomicInteger parsedCount = new AtomicInteger(0);
         final long startedNs = java.lang.System.nanoTime();
