@@ -414,13 +414,13 @@ class JUnitResultArchiverTest {
         JUnitResultArchiver a = new JUnitResultArchiver("TEST-*.xml");
         a.setStdioRetention(StdioRetention.ALL.name());
         a.setAllowEmptyResults(true);
-        a.setDisallowFileNotFound(true);
+        a.setFailOnMissingFiles(true);
         a.setTestDataPublishers(Collections.singletonList(new MockTestDataPublisher("testing")));
         a.setHealthScaleFactor(0.77);
         a = j.configRoundtrip(a);
         assertEquals("TEST-*.xml", a.getTestResults());
         assertTrue(a.isAllowEmptyResults());
-        assertTrue(a.isDisallowFileNotFound());
+        assertTrue(a.isFailOnMissingFiles());
         assertEquals(StdioRetention.ALL, a.getParsedStdioRetention());
         List<? extends TestDataPublisher> testDataPublishers = a.getTestDataPublishers();
         assertEquals(1, testDataPublishers.size());
@@ -505,10 +505,10 @@ class JUnitResultArchiverTest {
 
     @Issue("689")
     @Test
-    void noTestResultFilesAllowEmptyResultsWithDisallowFileNotFound() throws Exception {
+    void noTestResultFilesAllowEmptyResultsWithFailOnMissingFiles() throws Exception {
         JUnitResultArchiver a = new JUnitResultArchiver("TEST-*.xml");
         a.setAllowEmptyResults(true);
-        a.setDisallowFileNotFound(true);
+        a.setFailOnMissingFiles(true);
         FreeStyleProject freeStyleProject = j.createFreeStyleProject();
         freeStyleProject.getPublishersList().add(a);
         FreeStyleBuild build = freeStyleProject.scheduleBuild2(0).get();
@@ -518,10 +518,10 @@ class JUnitResultArchiverTest {
 
     @Issue("689")
     @Test
-    void noResultsInTestResultFilesAllowEmptyResultsWithDisallowFileNotFound() throws Exception {
+    void noResultsInTestResultFilesAllowEmptyResultsWithFailOnMissingFiles() throws Exception {
         JUnitResultArchiver a = new JUnitResultArchiver("TEST-*.xml");
         a.setAllowEmptyResults(true);
-        a.setDisallowFileNotFound(true);
+        a.setFailOnMissingFiles(true);
         FreeStyleProject freeStyleProject = j.createFreeStyleProject();
         freeStyleProject.getBuildersList().add(new NoResultsInTestResultFileBuilder());
         freeStyleProject.getPublishersList().add(a);
@@ -686,7 +686,7 @@ class JUnitResultArchiverTest {
         JUnitResultArchiver j = model.instantiate(args);
         assertEquals("**/TEST-*.xml", j.getTestResults());
         assertFalse(j.isAllowEmptyResults());
-        assertFalse(j.isDisallowFileNotFound());
+        assertFalse(j.isFailOnMissingFiles());
         assertEquals(StdioRetention.NONE, j.getParsedStdioRetention());
         assertEquals(1.0, j.getHealthScaleFactor(), 0);
         assertTrue(j.getTestDataPublishers().isEmpty());

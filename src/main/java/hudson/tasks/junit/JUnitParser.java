@@ -61,7 +61,7 @@ public class JUnitParser extends TestResultParser {
     private final StdioRetention stdioRetention;
     private final boolean keepProperties;
     private final boolean allowEmptyResults;
-    private final boolean disallowFileNotFound;
+    private final boolean failOnMissingFiles;
     private final boolean keepTestNames;
 
     private final boolean skipOldReports;
@@ -116,13 +116,13 @@ public class JUnitParser extends TestResultParser {
             StdioRetention stdioRetention,
             boolean keepProperties,
             boolean allowEmptyResults,
-            boolean disallowFileNotFound,
+            boolean failOnMissingFiles,
             boolean skipOldReports,
             boolean keepTestNames) {
         this.stdioRetention = stdioRetention;
         this.keepProperties = keepProperties;
         this.allowEmptyResults = allowEmptyResults;
-        this.disallowFileNotFound = disallowFileNotFound;
+        this.failOnMissingFiles = failOnMissingFiles;
         this.keepTestNames = keepTestNames;
         this.skipOldReports = skipOldReports;
     }
@@ -210,7 +210,7 @@ public class JUnitParser extends TestResultParser {
                 stdioRetention,
                 keepProperties,
                 allowEmptyResults,
-                disallowFileNotFound,
+                failOnMissingFiles,
                 keepTestNames,
                 pipelineTestDetails,
                 listener,
@@ -232,7 +232,7 @@ public class JUnitParser extends TestResultParser {
                 stdioRetention,
                 keepProperties,
                 allowEmptyResults,
-                disallowFileNotFound,
+                failOnMissingFiles,
                 keepTestNames,
                 pipelineTestDetails,
                 listener,
@@ -253,7 +253,7 @@ public class JUnitParser extends TestResultParser {
         private final boolean keepProperties;
         private final boolean keepTestNames;
         private final boolean allowEmptyResults;
-        private final boolean disallowFileNotFound;
+        private final boolean failOnMissingFiles;
         private final PipelineTestDetails pipelineTestDetails;
         private final TaskListener listener;
 
@@ -265,7 +265,7 @@ public class JUnitParser extends TestResultParser {
                 StdioRetention stdioRetention,
                 boolean keepProperties,
                 boolean allowEmptyResults,
-                boolean disallowFileNotFound,
+                boolean failOnMissingFiles,
                 boolean keepTestNames,
                 PipelineTestDetails pipelineTestDetails,
                 TaskListener listener,
@@ -278,7 +278,7 @@ public class JUnitParser extends TestResultParser {
             this.keepProperties = keepProperties;
             this.keepTestNames = keepTestNames;
             this.allowEmptyResults = allowEmptyResults;
-            this.disallowFileNotFound = disallowFileNotFound;
+            this.failOnMissingFiles = failOnMissingFiles;
             this.pipelineTestDetails = pipelineTestDetails;
             this.listener = listener;
             this.skipOldReports = skipOldReports;
@@ -311,7 +311,7 @@ public class JUnitParser extends TestResultParser {
                         skipOldReports);
                 result.tally();
             } else {
-                if (this.allowEmptyResults && !this.disallowFileNotFound) {
+                if (this.allowEmptyResults && !this.failOnMissingFiles) {
                     listener.getLogger().println(Messages.JUnitResultArchiver_NoTestReportFound());
                     result = new TestResult();
                 } else {
@@ -333,7 +333,7 @@ public class JUnitParser extends TestResultParser {
                 StdioRetention stdioRetention,
                 boolean keepProperties,
                 boolean allowEmptyResults,
-                boolean disallowFileNotFound,
+                boolean failOnMissingFiles,
                 boolean keepTestNames,
                 PipelineTestDetails pipelineTestDetails,
                 TaskListener listener,
@@ -344,7 +344,7 @@ public class JUnitParser extends TestResultParser {
                     stdioRetention,
                     keepProperties,
                     allowEmptyResults,
-                    disallowFileNotFound,
+                    failOnMissingFiles,
                     keepTestNames,
                     pipelineTestDetails,
                     listener,
@@ -367,7 +367,7 @@ public class JUnitParser extends TestResultParser {
                 StdioRetention stdioRetention,
                 boolean keepProperties,
                 boolean allowEmptyResults,
-                boolean disallowFileNotFound,
+                boolean failOnMissingFiles,
                 boolean keepTestNames,
                 PipelineTestDetails pipelineTestDetails,
                 TaskListener listener,
@@ -379,7 +379,7 @@ public class JUnitParser extends TestResultParser {
                     stdioRetention,
                     keepProperties,
                     allowEmptyResults,
-                    disallowFileNotFound,
+                    failOnMissingFiles,
                     keepTestNames,
                     pipelineTestDetails,
                     listener,

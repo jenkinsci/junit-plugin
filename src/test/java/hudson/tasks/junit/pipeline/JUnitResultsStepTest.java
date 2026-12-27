@@ -75,11 +75,11 @@ class JUnitResultsStepTest {
         st.assertRoundTrip(step, "junit '**/target/surefire-reports/TEST-*.xml'");
         step.setAllowEmptyResults(true);
         st.assertRoundTrip(step, "junit allowEmptyResults: true, testResults: '**/target/surefire-reports/TEST-*.xml'");
-        step.setDisallowFileNotFound(true);
+        step.setFailOnMissingFiles(true);
         st.assertRoundTrip(
                 step,
-                "junit allowEmptyResults: true, disallowFileNotFound: true, testResults: '**/target/surefire-reports/TEST-*.xml'");
-        step.setDisallowFileNotFound(false);
+                "junit allowEmptyResults: true, failOnMissingFiles: true, testResults: '**/target/surefire-reports/TEST-*.xml'");
+        step.setFailOnMissingFiles(false);
         step.setHealthScaleFactor(2.0);
         st.assertRoundTrip(
                 step,
@@ -152,13 +152,13 @@ class JUnitResultsStepTest {
     }
 
     @Test
-    void disallowFileNotFoundWithAllowEmptyResults() throws Exception {
+    void failOnMissingFilesWithAllowEmptyResults() throws Exception {
         WorkflowJob okJob = rule.jenkins.createProject(WorkflowJob.class, "allowEmptyFileExists");
         okJob.setDefinition(new CpsFlowDefinition(
                 "stage('first') {\n"
                         + "  node {\n"
                         + "    writeFile file: 'empty.xml', text: '<testsuite tests=\"0\"/>'\n"
-                        + "    def results = junit(testResults: '*.xml', allowEmptyResults: true, disallowFileNotFound: true)\n"
+                        + "    def results = junit(testResults: '*.xml', allowEmptyResults: true, failOnMissingFiles: true)\n"
                         + "    assert results.totalCount == 0\n"
                         + "  }\n"
                         + "}\n",
@@ -171,7 +171,7 @@ class JUnitResultsStepTest {
         missingJob.setDefinition(new CpsFlowDefinition(
                 "stage('first') {\n"
                         + "  node {\n"
-                        + "    junit(testResults: 'missing-*.xml', allowEmptyResults: true, disallowFileNotFound: true)\n"
+                        + "    junit(testResults: 'missing-*.xml', allowEmptyResults: true, failOnMissingFiles: true)\n"
                         + "  }\n"
                         + "}\n",
                 true));

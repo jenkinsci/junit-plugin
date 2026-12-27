@@ -24,7 +24,7 @@ public interface JUnitTask {
 
     boolean isAllowEmptyResults();
 
-    default boolean isDisallowFileNotFound() {
+    default boolean isFailOnMissingFiles() {
         return false;
     }
 
