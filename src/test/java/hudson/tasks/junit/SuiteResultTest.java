@@ -35,6 +35,7 @@ import java.io.FileWriter;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.io.FileUtils;
@@ -179,6 +180,60 @@ class SuiteResultTest {
         } finally {
             dest.delete();
         }
+    }
+
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/593")
+    @Test
+    void testMultipleCaseStdioElements() throws Exception {
+        File data = new File(tmp, "multiple.xml");
+        Files.writeString(data.toPath(), """
+                <testsuite name="suite">
+                  <testcase name="test" classname="Example">
+                    <system-out><![CDATA[unique-id: test\ndisplay-name: test\n]]></system-out>
+                    <system-out><![CDATA[report entry\n]]></system-out>
+                    <system-out><![CDATA[test output\n]]></system-out>
+                    <system-err>A</system-err>
+                    <system-err>B</system-err>
+                  </testcase>
+                </testsuite>
+                """);
+        CaseResult result = parseOne(data, StdioRetention.ALL).getCases().get(0);
+        assertEquals("unique-id: test\ndisplay-name: test\nreport entry\ntest output\n", result.getStdout());
+        assertEquals("A\nB", result.getStderr());
+    }
+
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/593")
+    @Test
+    void testCombinedCaseStdioTrimming() throws Exception {
+        File data = new File(tmp, "combined.xml");
+        Files.writeString(data.toPath(), """
+                <testsuite name="suite">
+                  <testcase name="test" classname="Example">
+                    <system-out>%s</system-out>
+                    <system-out>%s</system-out>
+                  </testcase>
+                </testsuite>
+                """.formatted("a".repeat(600), "b".repeat(600)));
+        String output = parseOne(data).getCases().get(0).getStdout();
+        assertEquals("a".repeat(500) + "\n...[truncated 201 chars]...\n" + "b".repeat(500), output);
+    }
+
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/593")
+    @Test
+    void testCaseStdioFallback() throws Exception {
+        File data = new File(tmp, "fallback.xml");
+        Files.writeString(data.toPath(), """
+                <testsuite name="suite">
+                  <testcase name="single" classname="Example"><system-out> output </system-out></testcase>
+                  <testcase name="empty" classname="Example"><system-out/></testcase>
+                  <testcase name="missing" classname="Example"/>
+                  <system-out>suite output</system-out>
+                </testsuite>
+                """);
+        List<CaseResult> cases = parseOne(data).getCases();
+        assertEquals(" output ", cases.get(0).getStdout());
+        assertEquals("", cases.get(1).getStdout());
+        assertEquals("suite output", cases.get(2).getStdout());
     }
 
     @Issue("JENKINS-6516")

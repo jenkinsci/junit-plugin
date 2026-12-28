@@ -271,8 +271,8 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         skippedMessage = getSkippedMessage(testCase);
         @SuppressWarnings("LeakingThisInConstructor")
         Collection<CaseResult> _this = Collections.singleton(this);
-        stdout = fixNULs(possiblyTrimStdio(_this, stdioRetention, testCase.elementText("system-out")));
-        stderr = fixNULs(possiblyTrimStdio(_this, stdioRetention, testCase.elementText("system-err")));
+        stdout = fixNULs(possiblyTrimStdio(_this, stdioRetention, readStdio(testCase, "system-out")));
+        stderr = fixNULs(possiblyTrimStdio(_this, stdioRetention, readStdio(testCase, "system-err")));
 
         // parse properties
         Map<String, String> properties = new HashMap<String, String>();
@@ -295,6 +295,25 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         this.keepTestNames = keepTestNames;
         this.flakyFailures = parseFlakyFailures(testCase);
         this.rerunFailures = parseRerunFailures(testCase);
+    }
+
+    @CheckForNull
+    private static String readStdio(Element testCase, String name) {
+        List<Element> elements = testCase.elements(name);
+        if (elements.isEmpty()) {
+            return null;
+        }
+        if (elements.size() == 1) {
+            return elements.get(0).getText();
+        }
+        StringBuilder output = new StringBuilder();
+        for (Element element : elements) {
+            if (!output.isEmpty() && output.charAt(output.length() - 1) != '\n') {
+                output.append('\n');
+            }
+            output.append(element.getText());
+        }
+        return output.toString();
     }
 
     public CaseResult(CaseResult src) {
