@@ -29,6 +29,9 @@ THE SOFTWARE.
     <!-- Pipeline jobs have no single workspace to validate against -->
     <j:set var="hideValidateButton" value="${true}" />
     <st:include page="config.jelly" class="hudson.tasks.junit.JUnitResultArchiver" />
+    <f:entry title="${%Excluded test reports}" field="excludes">
+        <f:textbox />
+    </f:entry>
     <f:entry title="${%Skip marking stage as unstable on test failure}" field="skipMarkingStageUnstable">
             <f:checkbox default="false" title="${%If checked, the test failures will still be reported but won't mark the stage nor the build as unstable}"/>
     </f:entry>

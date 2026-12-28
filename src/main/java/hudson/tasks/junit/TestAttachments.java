@@ -70,6 +70,7 @@ public final class TestAttachments {
     @CheckForNull
     static Data archive(
             @NonNull String testResults,
+            @CheckForNull String excludes,
             boolean keepTestNames,
             long filesTimestamp,
             @CheckForNull PipelineTestDetails pipelineTestDetails,
@@ -80,7 +81,8 @@ public final class TestAttachments {
             throws InterruptedException {
         Collected collected;
         try {
-            collected = workspace.act(new Collect(testResults, keepTestNames, filesTimestamp, pipelineTestDetails));
+            collected = workspace.act(
+                    new Collect(testResults, excludes, keepTestNames, filesTimestamp, pipelineTestDetails));
         } catch (IOException | RuntimeException e) {
             // the test results matter more than their attachments
             LOGGER.log(Level.WARNING, "Could not collect test attachments of " + run, e);
@@ -240,6 +242,10 @@ public final class TestAttachments {
         private static final long serialVersionUID = 1L;
 
         private final String testResults;
+
+        @CheckForNull
+        private final String excludes;
+
         private final boolean keepTestNames;
         private final long filesTimestamp;
 
@@ -248,10 +254,12 @@ public final class TestAttachments {
 
         Collect(
                 String testResults,
+                @CheckForNull String excludes,
                 boolean keepTestNames,
                 long filesTimestamp,
                 @CheckForNull PipelineTestDetails pipelineTestDetails) {
             this.testResults = testResults;
+            this.excludes = excludes;
             this.keepTestNames = keepTestNames;
             this.filesTimestamp = filesTimestamp;
             this.pipelineTestDetails = pipelineTestDetails;
@@ -259,7 +267,7 @@ public final class TestAttachments {
 
         @Override
         public Collected invoke(File ws, VirtualChannel channel) throws IOException {
-            DirectoryScanner ds = Util.createFileSet(ws, testResults).getDirectoryScanner();
+            DirectoryScanner ds = Util.createFileSet(ws, testResults, excludes).getDirectoryScanner();
             Path root = ws.toPath().toRealPath();
             List<Attachment> found = new ArrayList<>();
             Map<String, Integer> runs = new HashMap<>();

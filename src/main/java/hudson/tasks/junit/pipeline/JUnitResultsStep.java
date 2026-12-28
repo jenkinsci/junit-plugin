@@ -1,5 +1,6 @@
 package hudson.tasks.junit.pipeline;
 
+import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.FilePath;
@@ -36,6 +37,8 @@ public class JUnitResultsStep extends Step implements JUnitTask {
      * {@link FileSet} "includes" string, like "foo/bar/*.xml"
      */
     private final String testResults;
+
+    private String excludes;
 
     /**
      * Whether to complete test stdout/stderr even if this is huge.
@@ -87,6 +90,17 @@ public class JUnitResultsStep extends Step implements JUnitTask {
     @Override
     public String getTestResults() {
         return testResults;
+    }
+
+    @Override
+    @CheckForNull
+    public String getExcludes() {
+        return excludes;
+    }
+
+    @DataBoundSetter
+    public void setExcludes(@CheckForNull String excludes) {
+        this.excludes = Util.fixEmptyAndTrim(excludes);
     }
 
     @Override

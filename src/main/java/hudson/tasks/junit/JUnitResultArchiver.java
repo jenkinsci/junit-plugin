@@ -24,6 +24,7 @@
  */
 package hudson.tasks.junit;
 
+import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.AbortException;
 import hudson.Extension;
@@ -165,25 +166,17 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             Launcher launcher,
             TaskListener listener)
             throws IOException, InterruptedException {
-        return parse(this, null, expandedTestResults, run, workspace, launcher, listener);
+        return parserFor(this, null).parseResult(expandedTestResults, run, null, workspace, launcher, listener);
     }
 
-    private static TestResult parse(
-            @NonNull JUnitTask task,
-            PipelineTestDetails pipelineTestDetails,
-            String expandedTestResults,
-            Run<?, ?> run,
-            @NonNull FilePath workspace,
-            Launcher launcher,
-            TaskListener listener)
-            throws IOException, InterruptedException {
+    private static JUnitParser parserFor(JUnitTask task, @CheckForNull String excludes) {
         return new JUnitParser(
-                        task.getParsedStdioRetention(),
-                        task.isKeepProperties(),
-                        task.isAllowEmptyResults(),
-                        task.isSkipOldReports(),
-                        task.isKeepTestNames())
-                .parseResult(expandedTestResults, run, pipelineTestDetails, workspace, launcher, listener);
+                task.getParsedStdioRetention(),
+                task.isKeepProperties(),
+                task.isAllowEmptyResults(),
+                task.isSkipOldReports(),
+                task.isKeepTestNames(),
+                excludes);
     }
 
     @Deprecated
@@ -218,9 +211,12 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             throws InterruptedException, IOException {
         listener.getLogger().println(Messages.JUnitResultArchiver_Recording());
 
-        final String testResults = build.getEnvironment(listener).expand(task.getTestResults());
+        var environment = build.getEnvironment(listener);
+        String testResults = environment.expand(task.getTestResults());
+        String excludes = environment.expand(task.getExcludes());
 
-        TestResult result = parse(task, pipelineTestDetails, testResults, build, workspace, launcher, listener);
+        TestResult result = parserFor(task, excludes)
+                .parseResult(testResults, build, pipelineTestDetails, workspace, launcher, listener);
 
         synchronized (build) {
             // TODO can the build argument be omitted now, or is it used prior to the call to addAction?
@@ -336,27 +332,26 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
             listener.getLogger().println(Messages.JUnitResultArchiver_Recording());
         } // else let storage decide what to print
 
-        String testResults = build.getEnvironment(listener).expand(task.getTestResults());
+        var environment = build.getEnvironment(listener);
+        String testResults = environment.expand(task.getTestResults());
+        String excludes = environment.expand(task.getExcludes());
+        JUnitParser parser = parserFor(task, excludes);
 
         TestResult result;
         TestResultSummary summary;
         if (storage instanceof FileJunitTestResultStorage) {
-            result = parse(task, pipelineTestDetails, testResults, build, reports, launcher, listener);
+            result = parser.parseResult(testResults, build, pipelineTestDetails, reports, launcher, listener);
             summary = null; // see below
         } else {
             result = new TestResult(storage.load(build.getParent().getFullName(), build.getNumber())); // irrelevant
-            summary = new JUnitParser(
-                            task.getParsedStdioRetention(),
-                            task.isKeepProperties(),
-                            task.isAllowEmptyResults(),
-                            task.isSkipOldReports(),
-                            task.isKeepTestNames())
-                    .summarizeResult(testResults, build, pipelineTestDetails, reports, launcher, listener, storage);
+            summary = parser.summarizeResult(
+                    testResults, build, pipelineTestDetails, reports, launcher, listener, storage);
         }
 
         TestAttachments.Data attachments = task.isArchiveAttachments()
                 ? TestAttachments.archive(
                         testResults,
+                        excludes,
                         task.isKeepTestNames(),
                         // as the parser does
                         task.isSkipOldReports()
