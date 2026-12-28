@@ -90,6 +90,7 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
     private boolean skipped;
     private boolean keepTestNames;
     private String skippedMessage;
+    private String skippedType;
     private String errorStackTrace;
     private String errorDetails;
     private Map<String, String> properties;
@@ -267,8 +268,13 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         this.parent = parent;
         duration = clampDuration(parseTime(testCase));
         this.startTime = -1;
-        skipped = isMarkedAsSkipped(testCase);
-        skippedMessage = getSkippedMessage(testCase);
+        Element skippedElement = testCase.element("skipped");
+        skipped = skippedElement != null;
+        if (skippedElement != null) {
+            skippedType = skippedElement.attributeValue("type");
+            String message = skippedElement.attributeValue("message");
+            skippedMessage = message != null ? message : skippedElement.getText();
+        }
         @SuppressWarnings("LeakingThisInConstructor")
         Collection<CaseResult> _this = Collections.singleton(this);
         stdout = fixNULs(possiblyTrimStdio(_this, stdioRetention, testCase.elementText("system-out")));
@@ -303,6 +309,7 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         this.className = src.className;
         this.testName = src.testName;
         this.skippedMessage = src.skippedMessage;
+        this.skippedType = src.skippedType;
         this.skipped = src.skipped;
         this.isProperFailure = src.isProperFailure;
         this.keepTestNames = src.keepTestNames;
@@ -409,6 +416,9 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
                         break;
                     case "skippedMessage":
                         r.skippedMessage = reader.getElementText();
+                        break;
+                    case "skippedType":
+                        r.skippedType = reader.getElementText();
                         break;
                     case "skipped":
                         r.skipped = Boolean.parseBoolean(reader.getElementText());
@@ -704,32 +714,10 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
     }
 
     /**
-     * If the testCase element includes the skipped element (as output by TestNG), then
-     * the test has neither passed nor failed, it was never run.
-     */
-    private static boolean isMarkedAsSkipped(Element testCase) {
-        return testCase.element("skipped") != null;
-    }
-
-    /**
      * If the testCase element includes a failure element rather than an error element.
      */
     private static boolean isMarkedAsProperFailure(Element testCase) {
         return testCase.element("failure") != null;
-    }
-
-    private static String getSkippedMessage(Element testCase) {
-        String message = null;
-        Element skippedElement = testCase.element("skipped");
-
-        if (skippedElement != null) {
-            message = skippedElement.attributeValue("message");
-            if (message == null) {
-                message = skippedElement.getText();
-            }
-        }
-
-        return message;
     }
 
     public String getTransformedTestName() {
@@ -1390,6 +1378,14 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
     @Exported
     public String getSkippedMessage() {
         return skippedMessage;
+    }
+
+    /**
+     * Returns the {@code type} from the JUnit XML {@code skipped} element, or {@code null} if absent.
+     */
+    @CheckForNull
+    public String getSkippedType() {
+        return skippedType;
     }
 
     public SuiteResult getSuiteResult() {
