@@ -40,6 +40,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
@@ -84,6 +85,8 @@ public final class SuiteResult implements Serializable {
      * AFAICT, this is not a required attribute in XML, so the value may be null.
      */
     private String timestamp;
+
+    private String hostname;
     /**
      * Optional ID attribute of a test suite. E.g., Eclipse plug-ins tests always have the name 'tests' but a different id.
      **/
@@ -143,6 +146,7 @@ public final class SuiteResult implements Serializable {
         this.duration = src.duration;
         this.startTime = src.startTime;
         this.timestamp = src.timestamp;
+        this.hostname = src.hostname;
         this.time = src.time;
         this.nodeId = src.nodeId;
         this.enclosingBlocks = new ArrayList<String>(src.enclosingBlocks);
@@ -192,6 +196,9 @@ public final class SuiteResult implements Serializable {
                         break;
                     case "timestamp":
                         r.timestamp = reader.getElementText();
+                        break;
+                    case "hostname":
+                        r.hostname = reader.getElementText();
                         break;
                     case "time":
                         r.time = reader.getElementText();
@@ -443,6 +450,7 @@ public final class SuiteResult implements Serializable {
         }
         this.name = TestObject.safe(name);
         this.timestamp = suite.attributeValue("timestamp");
+        this.hostname = suite.attributeValue("hostname");
         this.id = suite.attributeValue("id");
         if (pipelineTestDetails != null && pipelineTestDetails.getNodeId() != null) {
             this.nodeId = pipelineTestDetails.getNodeId();
@@ -689,6 +697,15 @@ public final class SuiteResult implements Serializable {
         return timestamp;
     }
 
+    /**
+     * Returns the {@code hostname} reported in the JUnit XML, or {@code null} if it was omitted
+     * or the merged reports do not agree on a hostname.
+     */
+    @CheckForNull
+    public String getHostname() {
+        return hostname;
+    }
+
     public long getStartTime() {
         return startTime;
     }
@@ -814,6 +831,9 @@ public final class SuiteResult implements Serializable {
      * @param sr the SuiteResult to merge into this one
      */
     public void merge(SuiteResult sr) {
+        if (!Objects.equals(hostname, sr.hostname)) {
+            hostname = null;
+        }
         if (sr.hasTimeAttr() ^ hasTimeAttr()) {
             LOGGER.warning(
                     "Merging of suiteresults with incompatible time attribute may lead to incorrect durations in reports.( "

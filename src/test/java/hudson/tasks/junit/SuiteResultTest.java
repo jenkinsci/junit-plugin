@@ -26,6 +26,7 @@ package hudson.tasks.junit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
@@ -77,6 +78,33 @@ class SuiteResultTest {
 
     private List<SuiteResult> parseSuites(File file) throws Exception {
         return SuiteResult.parse(file, StdioRetention.DEFAULT, false, false, null);
+    }
+
+    @Test
+    void preservesReportedHostname() throws Exception {
+        SuiteResult suite = parseOne(getDataFile("junit-report-1233.xml"));
+        assertEquals("archbuild", suite.getHostname());
+        TestResult result = TestResult.of(List.of(suite));
+        assertEquals("archbuild", result.getSuites().iterator().next().getHostname());
+        XmlFile stored = new XmlFile(TestResultAction.XSTREAM, new File(tmp, "junitResult.xml"));
+        stored.write(result);
+        TestResult reloaded = new TestResult();
+        reloaded.parse(stored);
+        assertEquals("archbuild", reloaded.getSuites().iterator().next().getHostname());
+        assertNull(parseOne(getDataFile("TEST-null.xml")).getHostname());
+    }
+
+    @Test
+    void retainsHostnameOnlyWhenMergedReportsAgree() throws Exception {
+        SuiteResult suite = parseOne(getDataFile("junit-report-1233.xml"));
+        SuiteResult sameHost = parseOne(getDataFile("junit-report-1233.xml"));
+        suite.merge(sameHost);
+        assertEquals("archbuild", suite.getHostname());
+
+        suite.merge(parseOne(getDataFile("junit-report-2874.xml")));
+        assertNull(suite.getHostname());
+        suite.merge(sameHost);
+        assertNull(suite.getHostname());
     }
 
     @Issue("JENKINS-1233")
