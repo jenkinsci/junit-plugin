@@ -308,10 +308,15 @@ public class CaseResult extends TestResult implements Comparable<CaseResult> {
         }
         StringBuilder output = new StringBuilder();
         for (Element element : elements) {
+            String text = element.getText();
+            // The JUnit Platform writes an element for report entries even when there are none
+            if (text.isBlank()) {
+                continue;
+            }
             if (!output.isEmpty() && output.charAt(output.length() - 1) != '\n') {
                 output.append('\n');
             }
-            output.append(element.getText());
+            output.append(text);
         }
         return output.toString();
     }

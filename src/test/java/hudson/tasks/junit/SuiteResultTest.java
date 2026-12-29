@@ -204,6 +204,31 @@ class SuiteResultTest {
 
     @Issue("https://github.com/jenkinsci/junit-plugin/issues/593")
     @Test
+    void testBlankCaseStdioElementsSkipped() throws Exception {
+        File data = new File(tmp, "blank.xml");
+        // As written by the JUnit Platform for a test without report entries
+        Files.writeString(data.toPath(), """
+                <testsuite name="suite">
+                  <testcase name="test" classname="Example">
+                    <system-out><![CDATA[\nunique-id: test\ndisplay-name: test\n]]></system-out>
+                    <system-out><![CDATA[\n\n]]></system-out>
+                    <system-out><![CDATA[\ntest output\n\n]]></system-out>
+                  </testcase>
+                  <testcase name="blank" classname="Example">
+                    <system-out><![CDATA[\n]]></system-out>
+                    <system-out><![CDATA[\n\n]]></system-out>
+                  </testcase>
+                </testsuite>
+                """);
+        List<CaseResult> cases = parseOne(data, StdioRetention.ALL).getCases();
+        assertEquals(
+                "\nunique-id: test\ndisplay-name: test\n\ntest output\n\n",
+                cases.get(0).getStdout());
+        assertEquals("", cases.get(1).getStdout());
+    }
+
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/593")
+    @Test
     void testCombinedCaseStdioTrimming() throws Exception {
         File data = new File(tmp, "combined.xml");
         Files.writeString(data.toPath(), """
