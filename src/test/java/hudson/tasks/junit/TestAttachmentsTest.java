@@ -219,8 +219,11 @@ class TestAttachmentsTest {
                     .write(module.equals("a") ? report : report.replace("2026-10-10T", "2026-10-11T"), "UTF-8");
             ws.child("reports/" + module + "/" + ATTACHMENT).write("notes of " + module, "UTF-8");
         }
+        ws.child("reports/excluded/open-test-report.xml").write(report.replace("2026-10-10T", "2026-10-12T"), "UTF-8");
+        ws.child("reports/excluded/" + ATTACHMENT).write("excluded notes", "UTF-8");
         job.setDefinition(new CpsFlowDefinition(
-                "node { junit archiveAttachments: true, testResults: 'reports/**/*.xml' }", true));
+                "node { junit archiveAttachments: true, testResults: 'reports/**/*.xml', excludes: 'reports/excluded/**' }",
+                true));
         WorkflowRun r = j.assertBuildStatus(Result.UNSTABLE, job.scheduleBuild2(0));
         j.assertLogContains("Archiving 2 test attachments", r);
         List<CaseResult> tests = r.getAction(TestResultAction.class).getResult().getSuites().stream()

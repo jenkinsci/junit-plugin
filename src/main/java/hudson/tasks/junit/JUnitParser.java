@@ -23,6 +23,7 @@
  */
 package hudson.tasks.junit;
 
+import edu.umd.cs.findbugs.annotations.CheckForNull;
 import hudson.AbortException;
 import hudson.FilePath;
 import hudson.Launcher;
@@ -64,6 +65,9 @@ public class JUnitParser extends TestResultParser {
     private final boolean keepTestNames;
 
     private final boolean skipOldReports;
+
+    @CheckForNull
+    private final String excludes;
 
     /** Generally unused, but present for extension compatibility. */
     @Deprecated
@@ -108,11 +112,22 @@ public class JUnitParser extends TestResultParser {
             boolean allowEmptyResults,
             boolean skipOldReports,
             boolean keepTestNames) {
+        this(stdioRetention, keepProperties, allowEmptyResults, skipOldReports, keepTestNames, null);
+    }
+
+    JUnitParser(
+            StdioRetention stdioRetention,
+            boolean keepProperties,
+            boolean allowEmptyResults,
+            boolean skipOldReports,
+            boolean keepTestNames,
+            @CheckForNull String excludes) {
         this.stdioRetention = stdioRetention;
         this.keepProperties = keepProperties;
         this.allowEmptyResults = allowEmptyResults;
         this.keepTestNames = keepTestNames;
         this.skipOldReports = skipOldReports;
+        this.excludes = excludes;
     }
 
     @Override
@@ -194,6 +209,7 @@ public class JUnitParser extends TestResultParser {
             throws InterruptedException, IOException {
         return workspace.act(new DirectParseResultCallable(
                 testResultLocations,
+                excludes,
                 build,
                 stdioRetention,
                 keepProperties,
@@ -215,6 +231,7 @@ public class JUnitParser extends TestResultParser {
             throws InterruptedException, IOException {
         return workspace.act(new StorageParseResultCallable(
                 testResultLocations,
+                excludes,
                 build,
                 stdioRetention,
                 keepProperties,
@@ -234,6 +251,10 @@ public class JUnitParser extends TestResultParser {
 
         private final long buildTimeInMillis;
         private final String testResults;
+
+        @CheckForNull
+        private final String excludes;
+
         private final long nowMaster;
         private final StdioRetention stdioRetention;
         private final boolean keepProperties;
@@ -246,6 +267,7 @@ public class JUnitParser extends TestResultParser {
 
         private ParseResultCallable(
                 String testResults,
+                @CheckForNull String excludes,
                 Run<?, ?> build,
                 StdioRetention stdioRetention,
                 boolean keepProperties,
@@ -257,6 +279,7 @@ public class JUnitParser extends TestResultParser {
             this.buildStartTimeInMillis = build.getStartTimeInMillis();
             this.buildTimeInMillis = build.getTimeInMillis();
             this.testResults = testResults;
+            this.excludes = excludes;
             this.nowMaster = System.currentTimeMillis();
             this.stdioRetention = stdioRetention;
             this.keepProperties = keepProperties;
@@ -270,7 +293,7 @@ public class JUnitParser extends TestResultParser {
         @Override
         public T invoke(File ws, VirtualChannel channel) throws IOException {
             final long nowSlave = System.currentTimeMillis();
-            FileSet fs = Util.createFileSet(ws, testResults);
+            FileSet fs = Util.createFileSet(ws, testResults, excludes);
             DirectoryScanner ds = fs.getDirectoryScanner();
             TestResult result;
             String[] files = ds.getIncludedFiles();
@@ -312,6 +335,7 @@ public class JUnitParser extends TestResultParser {
 
         DirectParseResultCallable(
                 String testResults,
+                @CheckForNull String excludes,
                 Run<?, ?> build,
                 StdioRetention stdioRetention,
                 boolean keepProperties,
@@ -322,6 +346,7 @@ public class JUnitParser extends TestResultParser {
                 boolean skipOldReports) {
             super(
                     testResults,
+                    excludes,
                     build,
                     stdioRetention,
                     keepProperties,
@@ -344,6 +369,7 @@ public class JUnitParser extends TestResultParser {
 
         StorageParseResultCallable(
                 String testResults,
+                @CheckForNull String excludes,
                 Run<?, ?> build,
                 StdioRetention stdioRetention,
                 boolean keepProperties,
@@ -355,6 +381,7 @@ public class JUnitParser extends TestResultParser {
                 boolean skipOldReports) {
             super(
                     testResults,
+                    excludes,
                     build,
                     stdioRetention,
                     keepProperties,

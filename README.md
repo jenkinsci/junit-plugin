@@ -50,6 +50,12 @@ The JUnit publisher is configured at the job level by adding a Publish JUnit tes
 
       junit skipMarkingStageUnstable: true, testResults: 'test-results.xml'
       
+In Pipeline, `excludes` accepts comma-separated Ant glob patterns for reports to omit from `testResults`.
+
+```groovy
+junit testResults: '**/target/invoker-reports/TEST-*.xml', excludes: 'target/it/**'
+```
+
 ### Test result checks (for GitHub projects)
 
 :warning: This feature requires:

@@ -73,6 +73,10 @@ class JUnitResultsStepTest {
         SnippetizerTester st = new SnippetizerTester(rule);
         JUnitResultsStep step = new JUnitResultsStep("**/target/surefire-reports/TEST-*.xml");
         st.assertRoundTrip(step, "junit '**/target/surefire-reports/TEST-*.xml'");
+        step.setExcludes("target/it/**");
+        st.assertRoundTrip(
+                step, "junit excludes: 'target/it/**', testResults: '**/target/surefire-reports/TEST-*.xml'");
+        step.setExcludes(null);
         step.setAllowEmptyResults(true);
         st.assertRoundTrip(step, "junit allowEmptyResults: true, testResults: '**/target/surefire-reports/TEST-*.xml'");
         step.setHealthScaleFactor(2.0);
@@ -172,6 +176,29 @@ class JUnitResultsStepTest {
         for (CaseResult c : action.getPassedTests()) {
             assertEquals(c.getTransformedTestName(), c.getDisplayName());
         }
+    }
+
+    @Test
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/433")
+    void excludesMatchingReports() throws Exception {
+        WorkflowJob job = rule.jenkins.createProject(WorkflowJob.class, "excludedReports");
+        job.setDefinition(new CpsFlowDefinition("""
+                node {
+                  touch 'reports/TEST-main.xml'
+                  touch 'reports/nested/TEST-nested.xml'
+                  touch 'reports/TEST-noise.xml'
+                  def results = junit testResults: 'reports/**/TEST-*.xml',
+                      excludes: 'reports/nested/**,**/TEST-noise.xml'
+                  assert results.totalCount == 6
+                }
+                """, true));
+        copyToWorkspace(job, TestResultTest.class.getResource("junit-report-1463.xml"), "reports/TEST-main.xml");
+        copyToWorkspace(
+                job, TestResultTest.class.getResource("junit-report-1233.xml"), "reports/nested/TEST-nested.xml");
+        copyToWorkspace(job, TestResultTest.class.getResource("junit-report-1233.xml"), "reports/TEST-noise.xml");
+
+        WorkflowRun run = rule.buildAndAssertSuccess(job);
+        assertEquals(6, run.getAction(TestResultAction.class).getTotalCount());
     }
 
     @Test
