@@ -36,12 +36,14 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import hudson.FilePath;
 import hudson.Functions;
 import hudson.Launcher;
+import hudson.XmlFile;
 import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Result;
 import hudson.tasks.Shell;
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -298,6 +300,54 @@ class CaseResultTest {
                 page.getFirstByXPath("//summary[normalize-space(.)='" + title + "']/following-sibling::pre/code");
         assertNotNull(code, title);
         return code;
+    }
+
+    @Issue("https://github.com/jenkinsci/junit-plugin/issues/718")
+    @Test
+    void displaysTypeWhenReportedForSkippedTest() throws Exception {
+        String report = """
+                <testsuite name="example" tests="2" skipped="2">
+                  <testcase classname="demo" name="expectedFailure">
+                    <skipped type="pytest.xfail" message="known bug"/>
+                  </testcase>
+                  <testcase classname="demo" name="regularSkip">
+                    <skipped message="unsupported environment"/>
+                  </testcase>
+                </testsuite>
+                """;
+        FreeStyleProject project = rule.createFreeStyleProject("skipped-tests");
+        project.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws InterruptedException, IOException {
+                build.getWorkspace().child("junit.xml").write(report, "UTF-8");
+                return true;
+            }
+        });
+        project.getPublishersList().add(new JUnitResultArchiver("junit.xml"));
+        FreeStyleBuild build = rule.buildAndAssertSuccess(project);
+
+        TestResult reloaded = new TestResult();
+        reloaded.parse(new XmlFile(TestResultAction.XSTREAM, new File(build.getRootDir(), "junitResult.xml")));
+        CaseResult reloadedCase =
+                reloaded.getSuites().iterator().next().getCases().get(0);
+        assertEquals("pytest.xfail", reloadedCase.getSkippedType());
+
+        try (JenkinsRule.WebClient webClient = rule.createWebClient()) {
+            HtmlPage expectedFailure = webClient.goTo("job/skipped-tests/1/testReport/(root)/demo/expectedFailure/");
+            assertEquals(
+                    "known bug", outputCode(expectedFailure, "Skip Message").getTextContent());
+            assertEquals(
+                    "pytest.xfail", outputCode(expectedFailure, "Skip Type").getTextContent());
+
+            HtmlPage regularSkip = webClient.goTo("job/skipped-tests/1/testReport/(root)/demo/regularSkip/");
+            assertEquals(
+                    "unsupported environment",
+                    outputCode(regularSkip, "Skip Message").getTextContent());
+            assertTrue(regularSkip
+                    .getByXPath("//summary[normalize-space(.)='Skip Type']")
+                    .isEmpty());
+        }
     }
 
     private static void assertLink(HtmlPage page, String title, String url) {
