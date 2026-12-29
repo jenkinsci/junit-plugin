@@ -82,12 +82,7 @@ class AggregatedTestResultPublisherTest {
 
         projectPage.assertNoTestReportLink();
 
-        buildPage
-                .getAggregatedTestReportLink()
-                .assertHasAggregatedTestResultText()
-                .assertHasTests()
-                .follow()
-                .hasLinkToTestResultOfBuild(TEST_PROJECT_NAME, 1);
+        buildPage.assertAggregatedTestReportHasTests().hasLinkToTestResultOfBuild(TEST_PROJECT_NAME, 1);
         buildPage.assertNoTestReportLink();
     }
 
@@ -106,12 +101,8 @@ class AggregatedTestResultPublisherTest {
                 .assertNoTests()
                 .follow();
 
-        buildPage.getTestReportLink().assertHasTestResultText().assertHasTests().follow();
-        buildPage
-                .getAggregatedTestReportLink()
-                .assertHasAggregatedTestResultText()
-                .assertNoTests()
-                .follow();
+        buildPage.assertTestReportHasTests();
+        buildPage.assertAggregatedTestReportHasNoTests();
     }
 
     @LocalData
@@ -129,13 +120,8 @@ class AggregatedTestResultPublisherTest {
                 .assertHasTests()
                 .follow();
 
-        buildPage.getTestReportLink().assertHasTestResultText().assertHasTests().follow();
-        buildPage
-                .getAggregatedTestReportLink()
-                .assertHasAggregatedTestResultText()
-                .assertHasTests()
-                .follow()
-                .hasLinkToTestResultOfBuild(TEST_PROJECT_NAME, 1);
+        buildPage.assertTestReportHasTests();
+        buildPage.assertAggregatedTestReportHasTests().hasLinkToTestResultOfBuild(TEST_PROJECT_NAME, 1);
     }
 
     @Test

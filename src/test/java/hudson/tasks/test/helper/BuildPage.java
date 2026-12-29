@@ -15,6 +15,41 @@ public class BuildPage extends AbstractPage {
         return testUrl + "/";
     }
 
+    public boolean isNewBuildPage() {
+        return htmlPage.getElementById("side-panel") == null;
+    }
+
+    public TestResultsPage assertTestReportHasTests() throws Exception {
+        if (isNewBuildPage()) {
+            return followCard(TEST_REPORT_URL);
+        }
+        return getTestReportLink().assertHasTestResultText().assertHasTests().follow();
+    }
+
+    public TestResultsPage assertAggregatedTestReportHasTests() throws Exception {
+        if (isNewBuildPage()) {
+            return followCard(AGGREGATED_TEST_REPORT_URL);
+        }
+        return getAggregatedTestReportLink()
+                .assertHasAggregatedTestResultText()
+                .assertHasTests()
+                .follow();
+    }
+
+    public TestResultsPage assertAggregatedTestReportHasNoTests() throws Exception {
+        if (isNewBuildPage()) {
+            return followCard(AGGREGATED_TEST_REPORT_URL);
+        }
+        return getAggregatedTestReportLink()
+                .assertHasAggregatedTestResultText()
+                .assertNoTests()
+                .follow();
+    }
+
+    private TestResultsPage followCard(String testUrl) throws Exception {
+        return new TestResultsPage((HtmlPage) htmlPage.getAnchorByHref(testUrl).openLinkInNewWindow());
+    }
+
     public TestResultLink getAggregatedTestReportLink() throws IOException, SAXException {
         return new TestResultLink(getTestReportAnchor(AGGREGATED_TEST_REPORT_URL));
     }
