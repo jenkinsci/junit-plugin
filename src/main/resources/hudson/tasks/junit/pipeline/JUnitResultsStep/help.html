@@ -10,4 +10,25 @@
   <a href="http://ant.apache.org/manual/Types/fileset.html">Ant glob syntax</a>,
   such as <tt>**/build/test-reports/*.xml</tt>. Be sure not to include any non-report
   files into this pattern. You can specify multiple patterns of files separated by commas.
+
+  <p>
+  The <tt>junit</tt> step returns a <tt>hudson.tasks.junit.TestResultSummary</tt> containing the results
+  of that invocation of the step, rather than the combined results of the build. The following properties
+  are available:
+  <ul>
+    <li><tt>failCount</tt> (int): the number of failed tests.</li>
+    <li><tt>skipCount</tt> (int): the number of skipped tests.</li>
+    <li><tt>passCount</tt> (int): the number of passed tests.</li>
+    <li><tt>totalCount</tt> (int): the total number of tests.</li>
+    <li><tt>duration</tt> (float): the total test duration in seconds.</li>
+  </ul>
+
+  <p>
+  These properties can be accessed in sandboxed Pipeline scripts using Groovy property syntax
+  (such as <tt>results.failCount</tt>) or the corresponding getter methods
+  (such as <tt>results.getFailCount()</tt>). For example:
+  <pre>
+def results = junit '**/build/test-reports/*.xml'
+echo "Failed tests: ${results.failCount}"
+</pre>
 </div>
