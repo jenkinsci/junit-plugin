@@ -110,6 +110,11 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
      */
     private boolean allowEmptyResults;
 
+    /**
+     * If true, still fail when no test report files match even if {@link #allowEmptyResults} is enabled.
+     */
+    private boolean failOnMissingFiles;
+
     private boolean skipPublishingChecks;
     private String checksName;
     /**
@@ -181,6 +186,7 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
                         task.getParsedStdioRetention(),
                         task.isKeepProperties(),
                         task.isAllowEmptyResults(),
+                        task.isFailOnMissingFiles(),
                         task.isSkipOldReports(),
                         task.isKeepTestNames())
                 .parseResult(expandedTestResults, run, pipelineTestDetails, workspace, launcher, listener);
@@ -349,6 +355,7 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
                             task.getParsedStdioRetention(),
                             task.isKeepProperties(),
                             task.isAllowEmptyResults(),
+                            task.isFailOnMissingFiles(),
                             task.isSkipOldReports(),
                             task.isKeepTestNames())
                     .summarizeResult(testResults, build, pipelineTestDetails, reports, launcher, listener, storage);
@@ -607,6 +614,16 @@ public class JUnitResultArchiver extends Recorder implements SimpleBuildStep, JU
     @DataBoundSetter
     public final void setAllowEmptyResults(boolean allowEmptyResults) {
         this.allowEmptyResults = allowEmptyResults;
+    }
+
+    @Override
+    public boolean isFailOnMissingFiles() {
+        return failOnMissingFiles;
+    }
+
+    @DataBoundSetter
+    public final void setFailOnMissingFiles(boolean failOnMissingFiles) {
+        this.failOnMissingFiles = failOnMissingFiles;
     }
 
     public boolean isSkipMarkingBuildUnstable() {

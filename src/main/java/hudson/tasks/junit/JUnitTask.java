@@ -24,6 +24,10 @@ public interface JUnitTask {
 
     boolean isAllowEmptyResults();
 
+    default boolean isFailOnMissingFiles() {
+        return false;
+    }
+
     boolean isSkipPublishingChecks();
 
     String getChecksName();

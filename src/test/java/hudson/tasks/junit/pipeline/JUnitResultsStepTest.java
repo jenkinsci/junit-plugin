@@ -75,6 +75,11 @@ class JUnitResultsStepTest {
         st.assertRoundTrip(step, "junit '**/target/surefire-reports/TEST-*.xml'");
         step.setAllowEmptyResults(true);
         st.assertRoundTrip(step, "junit allowEmptyResults: true, testResults: '**/target/surefire-reports/TEST-*.xml'");
+        step.setFailOnMissingFiles(true);
+        st.assertRoundTrip(
+                step,
+                "junit allowEmptyResults: true, failOnMissingFiles: true, testResults: '**/target/surefire-reports/TEST-*.xml'");
+        step.setFailOnMissingFiles(false);
         step.setHealthScaleFactor(2.0);
         st.assertRoundTrip(
                 step,
@@ -144,6 +149,35 @@ class JUnitResultsStepTest {
         WorkflowRun r = rule.buildAndAssertSuccess(j);
         assertNull(r.getAction(TestResultAction.class));
         rule.assertLogContains("None of the test reports contained any result", r);
+    }
+
+    @Test
+    void failOnMissingFilesWithAllowEmptyResults() throws Exception {
+        WorkflowJob okJob = rule.jenkins.createProject(WorkflowJob.class, "allowEmptyFileExists");
+        okJob.setDefinition(new CpsFlowDefinition(
+                "stage('first') {\n"
+                        + "  node {\n"
+                        + "    writeFile file: 'empty.xml', text: '<testsuite tests=\"0\"/>'\n"
+                        + "    def results = junit(testResults: '*.xml', allowEmptyResults: true, failOnMissingFiles: true)\n"
+                        + "    assert results.totalCount == 0\n"
+                        + "  }\n"
+                        + "}\n",
+                true));
+        WorkflowRun okRun = rule.buildAndAssertSuccess(okJob);
+        assertNull(okRun.getAction(TestResultAction.class));
+        rule.assertLogContains(Messages.JUnitResultArchiver_ResultIsEmpty(), okRun);
+
+        WorkflowJob missingJob = rule.jenkins.createProject(WorkflowJob.class, "allowEmptyMissingFile");
+        missingJob.setDefinition(new CpsFlowDefinition(
+                "stage('first') {\n"
+                        + "  node {\n"
+                        + "    junit(testResults: 'missing-*.xml', allowEmptyResults: true, failOnMissingFiles: true)\n"
+                        + "  }\n"
+                        + "}\n",
+                true));
+        WorkflowRun missingRun = missingJob.scheduleBuild2(0).waitForStart();
+        rule.assertBuildStatus(Result.FAILURE, rule.waitForCompletion(missingRun));
+        rule.assertLogContains("ERROR: " + Messages.JUnitResultArchiver_NoTestReportFound(), missingRun);
     }
 
     @Test

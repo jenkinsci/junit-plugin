@@ -63,6 +63,11 @@ public class JUnitResultsStep extends Step implements JUnitTask {
      */
     private boolean allowEmptyResults;
 
+    /**
+     * If true, still fail when no test report files match even if {@link #allowEmptyResults} is enabled.
+     */
+    private boolean failOnMissingFiles;
+
     private boolean skipPublishingChecks;
     private String checksName;
     /**
@@ -223,6 +228,16 @@ public class JUnitResultsStep extends Step implements JUnitTask {
     @DataBoundSetter
     public final void setAllowEmptyResults(boolean allowEmptyResults) {
         this.allowEmptyResults = allowEmptyResults;
+    }
+
+    @Override
+    public boolean isFailOnMissingFiles() {
+        return failOnMissingFiles;
+    }
+
+    @DataBoundSetter
+    public final void setFailOnMissingFiles(boolean failOnMissingFiles) {
+        this.failOnMissingFiles = failOnMissingFiles;
     }
 
     public boolean isSkipMarkingBuildUnstable() {
