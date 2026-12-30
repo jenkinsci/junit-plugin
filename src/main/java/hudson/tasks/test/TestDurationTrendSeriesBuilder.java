@@ -1,6 +1,6 @@
 package hudson.tasks.test;
 
-import edu.hm.hafner.echarts.SeriesBuilder;
+import edu.hm.hafner.echarts.line.SeriesBuilder;
 import java.util.HashMap;
 import java.util.Map;
 import org.kohsuke.accmod.Restricted;
@@ -11,13 +11,13 @@ public class TestDurationTrendSeriesBuilder extends SeriesBuilder<TestObject> {
     public static final String SECONDS = "Seconds";
 
     @Override
-    protected Map<String, Integer> computeSeries(TestObject testObject) {
-        Map<String, Integer> series = new HashMap<>();
+    protected Map<String, Double> computeSeries(TestObject testObject) {
+        Map<String, Double> series = new HashMap<>();
 
-        series.put(SECONDS, (int) testObject.getDuration());
-        series.put("failed", (int) testObject.getFailCount());
-        series.put("skipped", (int) testObject.getSkipCount());
-        series.put("passed", (int) testObject.getPassCount());
+        series.put(SECONDS, Math.floor(testObject.getDuration()));
+        series.put("failed", (double) testObject.getFailCount());
+        series.put("skipped", (double) testObject.getSkipCount());
+        series.put("passed", (double) testObject.getPassCount());
 
         return series;
     }

@@ -1,6 +1,6 @@
 package hudson.tasks.test;
 
-import edu.hm.hafner.echarts.SeriesBuilder;
+import edu.hm.hafner.echarts.line.SeriesBuilder;
 import java.util.HashMap;
 import java.util.Map;
 import org.kohsuke.accmod.Restricted;
@@ -14,11 +14,11 @@ public class TestResultTrendSeriesBuilder extends SeriesBuilder<AbstractTestResu
     public static final String SKIPPED_KEY = "skipped";
 
     @Override
-    protected Map<String, Integer> computeSeries(AbstractTestResultAction testResultAction) {
-        Map<String, Integer> series = new HashMap<>();
-        int totalCount = testResultAction.getTotalCount();
-        int failCount = testResultAction.getFailCount();
-        int skipCount = testResultAction.getSkipCount();
+    protected Map<String, Double> computeSeries(AbstractTestResultAction testResultAction) {
+        Map<String, Double> series = new HashMap<>();
+        double totalCount = testResultAction.getTotalCount();
+        double failCount = testResultAction.getFailCount();
+        double skipCount = testResultAction.getSkipCount();
         series.put(TOTALS_KEY, totalCount);
         series.put(PASSED_KEY, totalCount - failCount - skipCount);
         series.put(FAILED_KEY, failCount);
