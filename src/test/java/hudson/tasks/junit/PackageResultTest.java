@@ -79,6 +79,12 @@ class PackageResultTest {
     }
 
     @Test
+    void findsRootResultWithTrailingSlash() throws Exception {
+        TestResult result = parse();
+        assertSame(result, result.findCorrespondingResult(result.getId() + "/"));
+    }
+
+    @Test
     void findsClassByName() throws Exception {
         PackageResult ui = parse().byPackage("ui");
         assertSame(ui.getClassResult("BuildTest"), ui.findCorrespondingResult("BuildTest"));

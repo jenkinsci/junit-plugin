@@ -758,6 +758,9 @@ public final class TestResult extends MetaTabulatedResult {
 
         String packageName = null;
         if (firstElement.equals(getId())) {
+            if (subId == null) {
+                return this;
+            }
             sepIndex = subId.indexOf('/');
             if (sepIndex < 0) {
                 packageName = subId;
