@@ -1,9 +1,9 @@
 package hudson.tasks.test;
 
 import edu.hm.hafner.echarts.ChartModelConfiguration;
-import edu.hm.hafner.echarts.LineSeries;
-import edu.hm.hafner.echarts.LinesChartModel;
-import edu.hm.hafner.echarts.LinesDataSet;
+import edu.hm.hafner.echarts.line.LineSeries;
+import edu.hm.hafner.echarts.line.LinesChartModel;
+import edu.hm.hafner.echarts.line.LinesDataSet;
 import hudson.tasks.junit.TestDurationResultSummary;
 import io.jenkins.plugins.echarts.JenkinsPalette;
 import java.util.List;
@@ -12,7 +12,8 @@ public class TestResultDurationChart {
 
     public LinesChartModel create(List<TestDurationResultSummary> results) {
         LinesDataSet dataset = new LinesDataSet();
-        results.forEach(result -> dataset.add(result.getDisplayName(), result.toMap(), result.getBuildNumber()));
+        results.forEach(result -> dataset.add(
+                result.getDisplayName(), TestResultTrendChart.toDoubleValues(result.toMap()), result.getBuildNumber()));
 
         return getLinesChartModel(dataset);
     }
@@ -25,6 +26,7 @@ public class TestResultDurationChart {
     }
 
     private LinesChartModel getLinesChartModel(LinesDataSet dataSet) {
+        dataSet.setDecimals(0); // show whole numbers only, even if the values are averaged per day
         LinesChartModel model = new LinesChartModel(dataSet);
 
         LineSeries duration = new LineSeries(
