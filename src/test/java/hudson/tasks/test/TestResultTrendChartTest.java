@@ -67,6 +67,31 @@ class TestResultTrendChartTest {
         verifySeries(model.getSeries().get(0), "Seconds", 12.0, 3.0);
     }
 
+    @Test
+    void shouldCreateTrendOfDurationPerBuild() {
+        var model = new TestResultDurationChart()
+                .create(List.of(createDuration(2, 13.2f), createDuration(1, 12.7f)), new ChartModelConfiguration());
+
+        assertEquals(List.of("#1", "#2"), model.getDomainAxisLabels());
+        verifySeries(model.getSeries().get(0), "Seconds", 12.0, 13.0);
+    }
+
+    @Test
+    void shouldRoundAverageDurationPerDay() {
+        var configuration = ChartModelConfiguration.fromJson("{\"buildAsDomain\": \"false\"}");
+        var model = new TestResultDurationChart()
+                .create(List.of(createDuration(2, 13.2f), createDuration(1, 12.7f)), configuration);
+
+        assertEquals(1, model.getDomainAxisLabels().size());
+        verifySeries(model.getSeries().get(0), "Seconds", 13.0);
+    }
+
+    private BuildResult<TestObject> createDuration(int buildNumber, float duration) {
+        TestObject testObject = mock(TestObject.class);
+        when(testObject.getDuration()).thenReturn(duration);
+        return new BuildResult<>(new Build(buildNumber, "#" + buildNumber, 1_000_000), testObject);
+    }
+
     private BuildResult<AbstractTestResultAction<?>> createResult(int buildNumber, int total, int failed) {
         AbstractTestResultAction<?> action = mock(AbstractTestResultAction.class);
         when(action.getTotalCount()).thenReturn(total);
